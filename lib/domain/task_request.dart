@@ -56,10 +56,23 @@ enum TaskStatus {
   inProgress,
   awaitingConfirmation,
   completed,
+  cancelled,
 }
 
+/// Who ended a task, when it was not the usual confirmation.
+enum Closer { customer, admin }
+
 /// Things a person can do to an existing task. The server enforces who may.
-enum TaskAction { accept, decline, start, sendUpdate, finish, confirm, report }
+enum TaskAction {
+  accept,
+  decline,
+  start,
+  sendUpdate,
+  finish,
+  confirm,
+  cancel,
+  report,
+}
 
 /// A status change, or a tasker's progress message when [update] is set.
 typedef StatusEntry = ({TaskStatus status, DateTime at, String? update});
@@ -76,6 +89,7 @@ class TaskRequest {
     this.resultNote,
     this.hasTasker = false,
     this.reported = false,
+    this.closedBy,
   });
 
   final String id;
@@ -94,6 +108,9 @@ class TaskRequest {
 
   /// Whether the signed-in user already reported a problem with this task.
   final bool reported;
+
+  /// Set when cancelled, or when an admin marked it completed.
+  final Closer? closedBy;
 }
 
 /// Everything the signed-in user can see.

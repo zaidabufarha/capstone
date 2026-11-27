@@ -319,7 +319,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountWarning =>
-      'This permanently erases your name, number and password. It cannot be undone. Open requests are removed.';
+      'This cannot be undone. Open requests are removed. If one of your requests was ever accepted, or you ever accepted a task, your name, number and task records are kept for admins in case of a dispute. Otherwise your name and number are erased.';
 
   @override
   String get becomeTasker => 'Become a tasker';
@@ -408,7 +408,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reject => 'Reject';
 
   @override
-  String get resolve => 'Resolve';
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get tabJobs => 'Jobs';
+
+  @override
+  String get noActiveJobs => 'No active jobs.';
+
+  @override
+  String get finishedJobs => 'Finished';
+
+  @override
+  String get people => 'People';
+
+  @override
+  String get customerLabel => 'Customer';
+
+  @override
+  String get taskerLabel => 'Tasker';
+
+  @override
+  String get noTasker => 'Not accepted by anyone';
+
+  @override
+  String get cancelledBy => 'Cancelled by';
+
+  @override
+  String get completedBy => 'Marked completed by';
+
+  @override
+  String get cancelRequest => 'Cancel request';
+
+  @override
+  String get cancelTask => 'Cancel task';
+
+  @override
+  String get markCompleted => 'Mark as completed';
+
+  @override
+  String get confirmCancel => 'Cancel this task? This cannot be undone.';
+
+  @override
+  String get confirmComplete =>
+      'Mark this task as completed without the customer\'s confirmation? This cannot be undone.';
+
+  @override
+  String get goBack => 'Go back';
+
+  @override
+  String get cancelledByYou => 'You cancelled this task.';
+
+  @override
+  String get cancelledByCustomer => 'The customer cancelled this task.';
+
+  @override
+  String get cancelledByAdmin => 'An admin cancelled this task.';
+
+  @override
+  String get completedByAdmin => 'An admin marked this task as completed.';
+
+  @override
+  String get markResolved => 'Mark as resolved';
+
+  @override
+  String get resolvedReports => 'Resolved problems';
+
+  @override
+  String get resolvedBy => 'Resolved by';
+
+  @override
+  String get viewDetails => 'Details';
+
+  @override
+  String get reportSection => 'Report';
+
+  @override
+  String get reportedTask => 'Task';
 
   @override
   String get reporter => 'Reported by';

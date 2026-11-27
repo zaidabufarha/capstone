@@ -695,7 +695,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountWarning.
   ///
   /// In en, this message translates to:
-  /// **'This permanently erases your name, number and password. It cannot be undone. Open requests are removed.'**
+  /// **'This cannot be undone. Open requests are removed. If one of your requests was ever accepted, or you ever accepted a task, your name, number and task records are kept for admins in case of a dispute. Otherwise your name and number are erased.'**
   String get deleteAccountWarning;
 
   /// No description provided for @becomeTasker.
@@ -866,11 +866,161 @@ abstract class AppLocalizations {
   /// **'Reject'**
   String get reject;
 
-  /// No description provided for @resolve.
+  /// No description provided for @statusCancelled.
   ///
   /// In en, this message translates to:
-  /// **'Resolve'**
-  String get resolve;
+  /// **'Cancelled'**
+  String get statusCancelled;
+
+  /// No description provided for @tabJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs'**
+  String get tabJobs;
+
+  /// No description provided for @noActiveJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'No active jobs.'**
+  String get noActiveJobs;
+
+  /// No description provided for @finishedJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get finishedJobs;
+
+  /// No description provided for @people.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get people;
+
+  /// No description provided for @customerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get customerLabel;
+
+  /// No description provided for @taskerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasker'**
+  String get taskerLabel;
+
+  /// No description provided for @noTasker.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted by anyone'**
+  String get noTasker;
+
+  /// No description provided for @cancelledBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled by'**
+  String get cancelledBy;
+
+  /// No description provided for @completedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked completed by'**
+  String get completedBy;
+
+  /// No description provided for @cancelRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get cancelRequest;
+
+  /// No description provided for @cancelTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel task'**
+  String get cancelTask;
+
+  /// No description provided for @markCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as completed'**
+  String get markCompleted;
+
+  /// No description provided for @confirmCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this task? This cannot be undone.'**
+  String get confirmCancel;
+
+  /// No description provided for @confirmComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this task as completed without the customer\'s confirmation? This cannot be undone.'**
+  String get confirmComplete;
+
+  /// No description provided for @goBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get goBack;
+
+  /// No description provided for @cancelledByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You cancelled this task.'**
+  String get cancelledByYou;
+
+  /// No description provided for @cancelledByCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer cancelled this task.'**
+  String get cancelledByCustomer;
+
+  /// No description provided for @cancelledByAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'An admin cancelled this task.'**
+  String get cancelledByAdmin;
+
+  /// No description provided for @completedByAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'An admin marked this task as completed.'**
+  String get completedByAdmin;
+
+  /// No description provided for @markResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as resolved'**
+  String get markResolved;
+
+  /// No description provided for @resolvedReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved problems'**
+  String get resolvedReports;
+
+  /// No description provided for @resolvedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved by'**
+  String get resolvedBy;
+
+  /// No description provided for @viewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get viewDetails;
+
+  /// No description provided for @reportSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get reportSection;
+
+  /// No description provided for @reportedTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get reportedTask;
 
   /// No description provided for @reporter.
   ///

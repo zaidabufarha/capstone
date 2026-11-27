@@ -12,3 +12,15 @@ Map<TaskField, String> detailsFrom(Map<String, dynamic> json) => {
 };
 
 DateTime timeFrom(Object? value) => DateTime.parse(value as String).toLocal();
+
+DateTime? optionalTimeFrom(Object? value) =>
+    value == null ? null : timeFrom(value);
+
+List<StatusEntry> historyFrom(Object? json) => [
+  for (final entry in json as List)
+    (
+      status: enumFrom(TaskStatus.values, entry['status']),
+      update: entry['update'] as String?,
+      at: timeFrom(entry['at']),
+    ),
+];

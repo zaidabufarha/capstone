@@ -315,7 +315,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteAccountWarning =>
-      'سيتم مسح اسمك ورقمك وكلمة مرورك نهائياً، ولا يمكن التراجع عن ذلك. ستُحذف الطلبات المفتوحة.';
+      'لا يمكن التراجع عن ذلك. ستُحذف الطلبات المفتوحة. إذا سبق أن قُبل أحد طلباتك أو قبلت مهمة، فسيُحتفظ باسمك ورقمك وسجلات مهامك لدى المشرفين تحسباً لأي نزاع. وإلا فسيُمسح اسمك ورقمك.';
 
   @override
   String get becomeTasker => 'انضم كمنفذ مهام';
@@ -403,7 +403,84 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reject => 'رفض';
 
   @override
-  String get resolve => 'إغلاق البلاغ';
+  String get statusCancelled => 'ملغاة';
+
+  @override
+  String get tabJobs => 'المهام';
+
+  @override
+  String get noActiveJobs => 'لا توجد مهام حالية.';
+
+  @override
+  String get finishedJobs => 'المنتهية';
+
+  @override
+  String get people => 'الأشخاص';
+
+  @override
+  String get customerLabel => 'العميل';
+
+  @override
+  String get taskerLabel => 'المنفذ';
+
+  @override
+  String get noTasker => 'لم يقبلها أحد';
+
+  @override
+  String get cancelledBy => 'تم الإلغاء بواسطة';
+
+  @override
+  String get completedBy => 'تم تحديدها كمكتملة بواسطة';
+
+  @override
+  String get cancelRequest => 'إلغاء الطلب';
+
+  @override
+  String get cancelTask => 'إلغاء المهمة';
+
+  @override
+  String get markCompleted => 'تحديد كمكتملة';
+
+  @override
+  String get confirmCancel =>
+      'هل تريد إلغاء هذه المهمة؟ لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get confirmComplete =>
+      'هل تريد تحديد هذه المهمة كمكتملة دون تأكيد العميل؟ لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get goBack => 'رجوع';
+
+  @override
+  String get cancelledByYou => 'لقد ألغيت هذه المهمة.';
+
+  @override
+  String get cancelledByCustomer => 'ألغى العميل هذه المهمة.';
+
+  @override
+  String get cancelledByAdmin => 'ألغى أحد المشرفين هذه المهمة.';
+
+  @override
+  String get completedByAdmin => 'حدد أحد المشرفين هذه المهمة كمكتملة.';
+
+  @override
+  String get markResolved => 'تحديد كمحلول';
+
+  @override
+  String get resolvedReports => 'المشاكل المحلولة';
+
+  @override
+  String get resolvedBy => 'تم الحل بواسطة';
+
+  @override
+  String get viewDetails => 'التفاصيل';
+
+  @override
+  String get reportSection => 'البلاغ';
+
+  @override
+  String get reportedTask => 'المهمة';
 
   @override
   String get reporter => 'مقدم البلاغ';

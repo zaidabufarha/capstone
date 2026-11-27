@@ -29,6 +29,7 @@ enum TaskStatus {
   IN_PROGRESS
   AWAITING_CONFIRMATION
   COMPLETED
+  CANCELLED
 }
 
 enum ReportStatus {
@@ -41,6 +42,8 @@ model User {
   name         String
   /// +9627XXXXXXXX, or "deleted:<id>" once the account is deleted.
   phone        String       @unique
+  /// Kept for admins when a deleted account had a task accepted, in case of disputes.
+  formerPhone  String?
   passwordHash String
   role         Role         @default(USER)
   taskerStatus TaskerStatus @default(NOT_APPLIED)
@@ -55,6 +58,7 @@ model User {
   reportsMade      Report[]            @relation("reporter")
   reportsReceived  Report[]            @relation("reported")
   reportsResolved  Report[]            @relation("resolver")
+  closed           Task[]              @relation("closer")
 }
 
 model Session {
@@ -95,6 +99,9 @@ model Task {
   price         Int
   status        TaskStatus @default(OFFERED)
   resultNote    String?
+  /// Who cancelled the task, or the admin who marked it completed.
+  closedById    String?
+  closedBy      User?      @relation("closer", fields: [closedById], references: [id])
   createdAt     DateTime   @default(now())
 
   events   TaskEvent[]

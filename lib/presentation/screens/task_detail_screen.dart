@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/task_request.dart';
+import '../../l10n/app_localizations.dart';
 import '../bloc/task_bloc.dart';
+import '../form_widgets.dart';
 import '../labels.dart';
 import '../widgets.dart';
 
@@ -58,16 +60,9 @@ class TaskDetailScreen extends StatelessWidget {
               details: task.details,
               preferredTime: task.preferredTime,
             ),
-            if (task.resultNote case final note?)
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.receipt_long),
-                  title: Text(l10n.resultNote),
-                  subtitle: Text(note),
-                ),
-              ),
+            if (task.resultNote case final note?) ResultNoteCard(note),
             SectionTitle(l10n.progress),
-            _Timeline(task.history),
+            Timeline(task.history),
             if (task.reported)
               Text(l10n.alreadyReportedNote, textAlign: TextAlign.center)
             else if (task.hasTasker)
@@ -96,32 +91,6 @@ class TaskDetailScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Timeline extends StatelessWidget {
-  const _Timeline(this.history);
-
-  final List<StatusEntry> history;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Column(
-      children: [
-        for (final entry in history)
-          ListTile(
-            dense: true,
-            leading: Icon(
-              entry.update == null
-                  ? Icons.check_circle
-                  : Icons.chat_bubble_outline,
-              color: statusColor(entry.status),
-            ),
-            title: Text(entry.update ?? context.l10n.statusLabel(entry.status)),
-            subtitle: Text(context.formatDateTime(entry.at)),
-          ),
-      ],
-    ),
-  );
 }
 
 class _Actions extends StatelessWidget {
@@ -163,20 +132,56 @@ class _Actions extends StatelessWidget {
         TaskStatus.accepted => button(l10n.startTask, TaskAction.start),
         TaskStatus.inProgress => _ProgressForm(task.id),
         TaskStatus.awaitingConfirmation => message(l10n.waitingForCustomer),
-        TaskStatus.completed => message(l10n.taskCompleted),
+        TaskStatus.completed ||
+        TaskStatus.cancelled => message(_endedText(l10n)),
       };
     }
 
+    // The customer may withdraw until the work starts.
+    Widget cancellable(String text) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        message(text),
+        OutlinedButton(
+          onPressed: busy
+              ? null
+              : () async {
+                  final bloc = context.read<TaskBloc>();
+                  if (await confirmAction(
+                    context,
+                    l10n.confirmCancel,
+                    l10n.cancelTask,
+                  )) {
+                    bloc.add(TaskActed(task.id, TaskAction.cancel));
+                  }
+                },
+          child: Text(l10n.cancelRequest),
+        ),
+      ],
+    );
+
     return switch (task.status) {
-      TaskStatus.offered => message(l10n.waitingForTasker),
-      TaskStatus.accepted => message(l10n.taskerAccepted),
+      TaskStatus.offered => cancellable(l10n.waitingForTasker),
+      TaskStatus.accepted => cancellable(l10n.taskerAccepted),
       TaskStatus.inProgress => message(l10n.taskerWorking),
       TaskStatus.awaitingConfirmation => button(
         l10n.confirmCompletion,
         TaskAction.confirm,
       ),
-      TaskStatus.completed => message(l10n.taskCompleted),
+      TaskStatus.completed || TaskStatus.cancelled => message(_endedText(l10n)),
     };
+  }
+
+  String _endedText(AppLocalizations l10n) {
+    if (task.status == TaskStatus.completed) {
+      return task.closedBy == Closer.admin
+          ? l10n.completedByAdmin
+          : l10n.taskCompleted;
+    }
+    if (task.closedBy == Closer.admin) return l10n.cancelledByAdmin;
+    return asTasker ? l10n.cancelledByCustomer : l10n.cancelledByYou;
   }
 }
 
@@ -300,13 +305,17 @@ class _ReportDialogState extends State<_ReportDialog> {
       },
       child: AlertDialog(
         title: Text(l10n.reportProblem),
-        content: TextField(
-          controller: _reason,
-          autofocus: true,
-          minLines: 3,
-          maxLines: 5,
-          maxLength: 1000,
-          decoration: InputDecoration(labelText: l10n.reportReason),
+        // Full width from the start, so it does not grow while typing.
+        content: SizedBox(
+          width: double.maxFinite,
+          child: TextField(
+            controller: _reason,
+            autofocus: true,
+            minLines: 3,
+            maxLines: 5,
+            maxLength: 1000,
+            decoration: InputDecoration(labelText: l10n.reportReason),
+          ),
         ),
         actions: [
           TextButton(

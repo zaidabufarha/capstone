@@ -62,6 +62,7 @@ extension TaskLabels on AppLocalizations {
     TaskStatus.inProgress => statusInProgress,
     TaskStatus.awaitingConfirmation => statusAwaitingConfirmation,
     TaskStatus.completed => statusCompleted,
+    TaskStatus.cancelled => statusCancelled,
   };
 
   String weekdayName(Weekday day) => switch (day) {
@@ -117,4 +118,5 @@ Color statusColor(TaskStatus status) => switch (status) {
   TaskStatus.inProgress => const Color(0xFF7E22CE),
   TaskStatus.awaitingConfirmation => const Color(0xFF0F766E),
   TaskStatus.completed => const Color(0xFF15803D),
+  TaskStatus.cancelled => const Color(0xFF6B7280),
 };

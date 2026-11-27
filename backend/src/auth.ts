@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import type { Request, RequestHandler } from 'express';
 import { db } from './db.ts';
 import { ApiError } from './errors.ts';
-import type { Role, User } from './generated/prisma/client.ts';
+import type { Prisma, Role, User } from './generated/prisma/client.ts';
 
 const derive = promisify(scrypt) as (
   password: string,
@@ -74,6 +74,19 @@ export const requireRole =
     if (currentUser(req).role !== role) throw new ApiError(403, 'FORBIDDEN');
     next();
   };
+
+/**
+ * Call first in a transaction that gives an account new work. Writing to the
+ * account's row makes it collide with a deletion happening at the same moment, so
+ * one of the two is refused.
+ */
+export async function holdAccount(tx: Prisma.TransactionClient, userId: string) {
+  const { count } = await tx.user.updateMany({
+    where: { id: userId, deletedAt: null },
+    data: { deletedAt: null },
+  });
+  if (count === 0) throw new ApiError(401, 'UNAUTHORIZED');
+}
 
 /** Never send a whole user row: it carries the password hash. */
 export const publicUser = ({ id, name, phone, role, taskerStatus }: User) => ({

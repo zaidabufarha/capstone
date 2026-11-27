@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:capstone/domain/admin_repository.dart';
+import 'package:capstone/domain/admin_task.dart';
 import 'package:capstone/domain/auth_repository.dart';
 import 'package:capstone/domain/failure.dart';
 import 'package:capstone/domain/report.dart';
@@ -77,6 +78,7 @@ TaskRequest fakeTask(TaskStatus status, {List<String> updates = const []}) =>
       price: 4,
       status: status,
       hasTasker: status != TaskStatus.offered,
+      closedBy: status == TaskStatus.cancelled ? Closer.customer : null,
       history: [
         (status: TaskStatus.offered, at: DateTime(2026), update: null),
         for (final text in updates)
@@ -88,6 +90,9 @@ TaskRequest fakeTask(TaskStatus status, {List<String> updates = const []}) =>
 /// rules, which are tested in backend/test.
 class FakeTasks implements TaskRepository {
   TaskStatus? offer = TaskStatus.offered;
+
+  /// The signed-in user's own request, when a test needs one.
+  TaskStatus? mine;
   final updates = <String>[];
   final created = <TaskCategory>[];
 
@@ -96,6 +101,7 @@ class FakeTasks implements TaskRepository {
 
   @override
   Future<TaskBoard> fetchBoard() async => TaskBoard(
+    requests: [if (mine case final status?) fakeTask(status)],
     offers: [if (offer == TaskStatus.offered) fakeTask(offer!)],
     jobs: [
       if (offer != null && offer != TaskStatus.offered)
@@ -132,6 +138,8 @@ class FakeTasks implements TaskRepository {
         updates.add(text!);
       case TaskAction.finish:
         offer = TaskStatus.awaitingConfirmation;
+      case TaskAction.cancel:
+        mine = TaskStatus.cancelled;
       case TaskAction.decline:
         offer = null;
       case TaskAction.confirm || TaskAction.report:
@@ -140,6 +148,12 @@ class FakeTasks implements TaskRepository {
 }
 
 class FakeAdmin implements AdminRepository {
+  FakeAdmin({
+    this.reporter = (name: 'Sara', phone: '+962791234567', deleted: false),
+  });
+
+  final Person reporter;
+
   final applicants = <Applicant>[
     (
       userId: '2',
@@ -163,9 +177,51 @@ class FakeAdmin implements AdminRepository {
   Future<void> decide(String userId, {required bool approve}) async =>
       applicants.clear();
 
-  @override
-  Future<List<Report>> openReports() async => [];
+  var _resolved = false;
+  var jobStatus = TaskStatus.awaitingConfirmation;
+
+  static const _admin = (name: 'Admin', phone: '+962790000000', deleted: false);
+
+  AdminTask get _job => AdminTask(
+    id: 't1',
+    category: TaskCategory.findItem,
+    details: const {TaskField.place: 'Mall', TaskField.item: 'Charger'},
+    status: jobStatus,
+    price: 4,
+    preferredTime: null,
+    resultNote: null,
+    history: [
+      (status: TaskStatus.inProgress, at: DateTime(2026), update: 'Leaving'),
+    ],
+    customer: reporter,
+    tasker: (name: 'Omar', phone: '+962781111111', deleted: false),
+    closedBy: jobStatus == TaskStatus.awaitingConfirmation ? null : _admin,
+  );
 
   @override
-  Future<void> resolve(String reportId) async {}
+  Future<List<AdminTask>> tasks() async => [_job];
+
+  @override
+  Future<void> cancelTask(String taskId) async =>
+      jobStatus = TaskStatus.cancelled;
+
+  @override
+  Future<void> completeTask(String taskId) async =>
+      jobStatus = TaskStatus.completed;
+
+  @override
+  Future<List<Report>> reports() async => [
+    Report(
+      id: 'r1',
+      reason: 'Never showed up',
+      createdAt: DateTime(2026),
+      reporter: reporter,
+      reported: (name: 'Omar', phone: '+962781111111', deleted: false),
+      task: _job,
+      resolution: _resolved ? (by: _admin, at: DateTime(2026)) : null,
+    ),
+  ];
+
+  @override
+  Future<void> resolve(String reportId) async => _resolved = true;
 }

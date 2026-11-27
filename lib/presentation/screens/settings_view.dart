@@ -111,11 +111,14 @@ class _NameDialogState extends State<_NameDialog> {
     final l10n = context.l10n;
     return AlertDialog(
       title: Text(l10n.editName),
-      content: TextField(
-        controller: _name,
-        maxLength: 60,
-        autofocus: true,
-        decoration: InputDecoration(labelText: l10n.fullName),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: TextField(
+          controller: _name,
+          maxLength: 60,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.fullName),
+        ),
       ),
       actions: [
         AsyncButton(label: l10n.save, onPressed: _save),

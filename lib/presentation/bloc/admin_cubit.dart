@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/admin_repository.dart';
+import '../../domain/admin_task.dart';
 import '../../domain/failure.dart';
 import '../../domain/report.dart';
 import '../../domain/tasker_application.dart';
@@ -9,6 +10,7 @@ class AdminState {
   const AdminState({
     this.applicants = const [],
     this.reports = const [],
+    this.tasks = const [],
     this.loaded = false,
     this.offline = false,
     this.busy = false,
@@ -16,6 +18,7 @@ class AdminState {
 
   final List<Applicant> applicants;
   final List<Report> reports;
+  final List<AdminTask> tasks;
   final bool loaded;
   final bool offline;
   final bool busy;
@@ -31,12 +34,14 @@ class AdminCubit extends Cubit<AdminState> {
     final request = ++_latest;
     try {
       final applicants = await _repository.pendingApplications();
-      final reports = await _repository.openReports();
+      final reports = await _repository.reports();
+      final tasks = await _repository.tasks();
       if (isClosed || request != _latest) return;
       emit(
         AdminState(
           applicants: applicants,
           reports: reports,
+          tasks: tasks,
           loaded: true,
           busy: state.busy,
         ),
@@ -53,6 +58,12 @@ class AdminCubit extends Cubit<AdminState> {
 
   Future<String?> resolve(String reportId) =>
       _command(() => _repository.resolve(reportId));
+
+  Future<String?> cancelTask(String taskId) =>
+      _command(() => _repository.cancelTask(taskId));
+
+  Future<String?> completeTask(String taskId) =>
+      _command(() => _repository.completeTask(taskId));
 
   Future<String?> _command(Future<void> Function() action) async {
     if (state.busy) return null;
@@ -72,6 +83,7 @@ class AdminCubit extends Cubit<AdminState> {
     AdminState(
       applicants: state.applicants,
       reports: state.reports,
+      tasks: state.tasks,
       loaded: state.loaded,
       offline: offline ?? state.offline,
       busy: busy ?? state.busy,

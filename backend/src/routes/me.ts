@@ -3,13 +3,13 @@ import { z } from 'zod';
 import {
   currentUser,
   hashPassword,
+  holdAccount,
   publicUser,
   requireAuth,
   verifyPassword,
 } from '../auth.ts';
 import { db } from '../db.ts';
 import { ApiError } from '../errors.ts';
-import { Prisma } from '../generated/prisma/client.ts';
 import { application, name, parse, password } from '../validation.ts';
 
 export const meRoutes = Router();
@@ -55,7 +55,10 @@ meRoutes.put('/password', async (req, res) => {
   res.status(204).end();
 });
 
-/** Erases personal details but keeps finished tasks and reports for admins. */
+/**
+ * Closes the account. If it ever shared an accepted task, the name, number and
+ * task records are kept for admins in case of a dispute; otherwise they are erased.
+ */
 meRoutes.delete('/', async (req, res) => {
   const body = parse(z.object({ password: z.string().max(128) }), req.body);
   const user = currentUser(req);
@@ -72,13 +75,18 @@ meRoutes.delete('/', async (req, res) => {
       });
       if (active > 0) throw new ApiError(409, 'ACTIVE_TASKS');
 
-      // Nobody has taken these yet, so they simply disappear.
-      await tx.task.deleteMany({ where: { customerId: user.id, status: 'OFFERED' } });
+      const shared = await tx.task.count({
+        where: {
+          OR: [{ customerId: user.id, taskerId: { not: null } }, { taskerId: user.id }],
+        },
+      });
+      const keep = shared > 0;
 
-      for (const task of await tx.task.findMany({ where: { customerId: user.id } })) {
-        const { pickupAddress, notes, ...details } = task.details as Prisma.JsonObject;
-        await tx.task.update({ where: { id: task.id }, data: { details } });
-      }
+      // Open requests disappear. With nothing to keep, so does every request,
+      // since none of them was ever accepted.
+      await tx.task.deleteMany({
+        where: { customerId: user.id, ...(keep && { status: 'OFFERED' }) },
+      });
 
       await tx.session.deleteMany({ where: { userId: user.id } });
       await tx.taskerApplication.deleteMany({ where: { userId: user.id } });
@@ -86,8 +94,9 @@ meRoutes.delete('/', async (req, res) => {
       await tx.user.update({
         where: { id: user.id },
         data: {
-          name: 'Deleted user',
+          // Frees the number, so it can register again as a separate account.
           phone: `deleted:${user.id}`,
+          ...(keep ? { formerPhone: user.phone } : { name: 'Deleted user' }),
           passwordHash: '',
           taskerStatus: 'NOT_APPLIED',
           deletedAt: new Date(),
@@ -105,13 +114,14 @@ meRoutes.put('/application', async (req, res) => {
   const user = currentUser(req);
   if (user.role !== 'USER') throw new ApiError(403, 'FORBIDDEN');
   if (user.taskerStatus === 'APPROVED') throw new ApiError(409, 'ALREADY_APPROVED');
-  const [, updated] = await db.$transaction([
-    db.taskerApplication.upsert({
+  const updated = await db.$transaction(async (tx) => {
+    await holdAccount(tx, user.id);
+    await tx.taskerApplication.upsert({
       where: { userId: user.id },
       create: { ...body, userId: user.id },
       update: { ...body, submittedAt: new Date() },
-    }),
-    db.user.update({ where: { id: user.id }, data: { taskerStatus: 'PENDING' } }),
-  ]);
+    });
+    return tx.user.update({ where: { id: user.id }, data: { taskerStatus: 'PENDING' } });
+  });
   res.json(publicUser(updated));
 });

@@ -27,7 +27,11 @@ npm test                    # uses a temporary local PostgreSQL, never your data
 npm run typecheck
 ```
 
-After changing `prisma/schema.prisma`, create a migration with `npx prisma migrate dev --name what-changed` against a development database.
+`npm run build` and `npm run dev` use whatever database `.env` points at, including the live one.
+
+After changing `prisma/schema.prisma`, create a migration with `npx prisma migrate dev --name what-changed` against a development database. If it contains `CREATE SCHEMA`, delete that line: a database login without extra rights cannot run it.
+
+The edge-case checklist is the test names in `backend/test/edge.test.ts`.
 
 ### Hosting
 
@@ -44,6 +48,8 @@ Point the app at a server with `API_URL`:
 ```
 flutter run --release --dart-define=API_URL=https://<your-service>.onrender.com
 ```
+
+VS Code's run button already points at the deployed server (`.vscode/launch.json`).
 
 Against a server on this PC, with the phone on USB (debug builds only, as it is plain HTTP):
 
@@ -62,6 +68,12 @@ Check with `flutter analyze` and `flutter test`.
 4. Account B: create a request under **Get help**.
 5. Account A: accept it under **Work**, start it, send updates, mark it done.
 6. Account B: confirm completion. Either side can report a problem.
+7. Admin: resolve reports, and see every task under **Jobs**.
+
+## Rules
+
+- Customers can cancel a request until the tasker starts work. Admins can cancel any unfinished task, or mark one completed if the customer never confirms.
+- Accounts cannot be deleted during an active task. Deleting removes open requests. If the account ever shared an accepted task, admins keep its name, number and task records; otherwise name and number are erased. The number can register again as a separate account.
 
 ## Not built yet
 

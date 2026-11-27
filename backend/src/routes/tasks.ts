@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import type { Request } from 'express';
-import { currentUser, requireAuth, requireRole } from '../auth.ts';
+import { currentUser, holdAccount, requireAuth, requireRole } from '../auth.ts';
+import { changeTask } from '../changeTask.ts';
 import { db } from '../db.ts';
 import { ApiError } from '../errors.ts';
-import type { Prisma, TaskStatus } from '../generated/prisma/client.ts';
+import type { Prisma } from '../generated/prisma/client.ts';
 import { categories, message, newTask, parse } from '../validation.ts';
 
 export const taskRoutes = Router();
@@ -28,6 +29,13 @@ const view = (task: TaskRow) => ({
   status: task.status,
   resultNote: task.resultNote,
   hasTasker: task.taskerId !== null,
+  // Who ended it, when that was not the normal confirmation.
+  closedBy:
+    task.closedById === null
+      ? null
+      : task.closedById === task.customerId
+        ? 'CUSTOMER'
+        : 'ADMIN',
   reported: task.reports.length > 0,
   history: task.events.map(({ status, update, at }) => ({ status, update, at })),
 });
@@ -62,14 +70,17 @@ taskRoutes.get('/', async (req, res) => {
 taskRoutes.post('/', async (req, res) => {
   const body = parse(newTask, req.body);
   const user = currentUser(req);
-  const task = await db.task.create({
-    data: {
-      ...body,
-      customerId: user.id,
-      price: categories[body.category].price,
-      events: { create: { status: 'OFFERED' } },
-    },
-    include: include(user.id),
+  const task = await db.$transaction(async (tx) => {
+    await holdAccount(tx, user.id);
+    return tx.task.create({
+      data: {
+        ...body,
+        customerId: user.id,
+        price: categories[body.category].price,
+        events: { create: { status: 'OFFERED' } },
+      },
+      include: include(user.id),
+    });
   });
   res.status(201).json(view(task));
 });
@@ -82,31 +93,15 @@ function assertApproved(req: Request) {
   }
 }
 
-/**
- * Changes a task only if it still matches `where`, in a single statement, so two
- * people (or two taps) can never both succeed. Also records the timeline entry.
- */
-async function change(
-  where: Prisma.TaskWhereUniqueInput,
-  data: Prisma.TaskUncheckedUpdateManyInput,
-  event: { status: TaskStatus; update?: string },
-  conflict = 'TASK_CHANGED',
-) {
-  await db.$transaction(async (tx) => {
-    const { count } = await tx.task.updateMany({ where, data });
-    if (count === 0) throw new ApiError(409, conflict);
-    await tx.taskEvent.create({ data: { ...event, taskId: where.id! } });
-  });
-}
-
 taskRoutes.post('/:id/accept', async (req, res) => {
   assertApproved(req);
   const userId = currentUser(req).id;
-  await change(
+  await changeTask(
     { id: taskId(req), status: 'OFFERED', customerId: { not: userId } },
     { status: 'ACCEPTED', taskerId: userId },
     { status: 'ACCEPTED' },
     'TASK_TAKEN',
+    userId,
   );
   res.status(204).end();
 });
@@ -127,7 +122,7 @@ taskRoutes.post('/:id/decline', async (req, res) => {
 });
 
 taskRoutes.post('/:id/start', async (req, res) => {
-  await change(
+  await changeTask(
     { id: taskId(req), status: 'ACCEPTED', taskerId: currentUser(req).id },
     { status: 'IN_PROGRESS' },
     { status: 'IN_PROGRESS' },
@@ -137,7 +132,7 @@ taskRoutes.post('/:id/start', async (req, res) => {
 
 taskRoutes.post('/:id/updates', async (req, res) => {
   const { text } = parse(message, req.body);
-  await change(
+  await changeTask(
     { id: taskId(req), status: 'IN_PROGRESS', taskerId: currentUser(req).id },
     // Writing the same status locks the row against a simultaneous "done".
     { status: 'IN_PROGRESS' },
@@ -148,7 +143,7 @@ taskRoutes.post('/:id/updates', async (req, res) => {
 
 taskRoutes.post('/:id/finish', async (req, res) => {
   const { text } = parse(message, req.body);
-  await change(
+  await changeTask(
     { id: taskId(req), status: 'IN_PROGRESS', taskerId: currentUser(req).id },
     { status: 'AWAITING_CONFIRMATION', resultNote: text },
     { status: 'AWAITING_CONFIRMATION' },
@@ -157,7 +152,7 @@ taskRoutes.post('/:id/finish', async (req, res) => {
 });
 
 taskRoutes.post('/:id/confirm', async (req, res) => {
-  await change(
+  await changeTask(
     {
       id: taskId(req),
       status: 'AWAITING_CONFIRMATION',
@@ -165,6 +160,17 @@ taskRoutes.post('/:id/confirm', async (req, res) => {
     },
     { status: 'COMPLETED' },
     { status: 'COMPLETED' },
+  );
+  res.status(204).end();
+});
+
+/** Customers may withdraw a request until the work starts; later, only an admin. */
+taskRoutes.post('/:id/cancel', async (req, res) => {
+  const userId = currentUser(req).id;
+  await changeTask(
+    { id: taskId(req), customerId: userId, status: { in: ['OFFERED', 'ACCEPTED'] } },
+    { status: 'CANCELLED', closedById: userId },
+    { status: 'CANCELLED' },
   );
   res.status(204).end();
 });

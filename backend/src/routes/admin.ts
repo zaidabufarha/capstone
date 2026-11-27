@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { currentUser, requireAuth, requireRole } from '../auth.ts';
+import { changeTask } from '../changeTask.ts';
 import { db } from '../db.ts';
 import { ApiError } from '../errors.ts';
+import type { Prisma } from '../generated/prisma/client.ts';
 
 export const adminRoutes = Router();
 adminRoutes.use(requireAuth, requireRole('ADMIN'));
@@ -30,18 +32,89 @@ for (const [action, taskerStatus] of [
   });
 }
 
+const person = {
+  select: { name: true, phone: true, formerPhone: true, deletedAt: true },
+} satisfies Prisma.UserDefaultArgs;
+
+/** A deleted account's number is null when it was erased. */
+const showPerson = (user: Prisma.UserGetPayload<typeof person>) => ({
+  name: user.name,
+  phone: user.deletedAt ? user.formerPhone : user.phone,
+  deleted: user.deletedAt !== null,
+});
+
+const taskFields = {
+  id: true,
+  category: true,
+  details: true,
+  status: true,
+  price: true,
+  preferredTime: true,
+  resultNote: true,
+  customer: person,
+  tasker: person,
+  closedBy: person,
+  events: {
+    select: { status: true, update: true, at: true },
+    orderBy: { id: 'asc' },
+  },
+} satisfies Prisma.TaskSelect;
+
+const showTask = (task: Prisma.TaskGetPayload<{ select: typeof taskFields }>) => ({
+  ...task,
+  customer: showPerson(task.customer),
+  tasker: task.tasker && showPerson(task.tasker),
+  closedBy: task.closedBy && showPerson(task.closedBy),
+});
+
+// shortcut: this and /reports return everything with timelines, which the app
+// polls every 5 seconds; page them and load details separately once they pile up.
+adminRoutes.get('/tasks', async (_req, res) => {
+  const tasks = await db.task.findMany({
+    select: taskFields,
+    orderBy: { createdAt: 'desc' },
+  });
+  res.json(tasks.map(showTask));
+});
+
+for (const [action, from, status] of [
+  ['cancel', ['OFFERED', 'ACCEPTED', 'IN_PROGRESS', 'AWAITING_CONFIRMATION'], 'CANCELLED'],
+  // For a customer who never confirms finished work.
+  ['complete', ['AWAITING_CONFIRMATION'], 'COMPLETED'],
+] as const) {
+  adminRoutes.post(`/tasks/:id/${action}`, async (req, res) => {
+    await changeTask(
+      { id: String(req.params.id), status: { in: [...from] } },
+      { status, closedById: currentUser(req).id },
+      { status },
+    );
+    res.status(204).end();
+  });
+}
+
 adminRoutes.get('/reports', async (_req, res) => {
-  const person = { select: { name: true, phone: true } };
-  const open = await db.report.findMany({
-    where: { status: 'OPEN' },
+  const reports = await db.report.findMany({
     include: {
       reporter: person,
       reported: person,
-      task: { select: { category: true, details: true, status: true } },
+      resolvedBy: person,
+      task: { select: taskFields },
     },
-    orderBy: { createdAt: 'asc' },
+    // Open ones first, oldest first; then resolved ones, latest first.
+    orderBy: [
+      { resolvedAt: { sort: 'desc', nulls: 'first' } },
+      { createdAt: 'asc' },
+    ],
   });
-  res.json(open);
+  res.json(
+    reports.map((report) => ({
+      ...report,
+      reporter: showPerson(report.reporter),
+      reported: showPerson(report.reported),
+      resolvedBy: report.resolvedBy && showPerson(report.resolvedBy),
+      task: showTask(report.task),
+    })),
+  );
 });
 
 adminRoutes.post('/reports/:id/resolve', async (req, res) => {

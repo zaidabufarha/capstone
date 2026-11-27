@@ -8,7 +8,20 @@ import { taskRoutes } from './routes/tasks.ts';
 
 export const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '32kb' }));
+// PostgreSQL cannot store null characters, so refuse them before they reach it.
+app.use(
+  express.json({
+    limit: '32kb',
+    reviver: (_key, value) => {
+      if (typeof value === 'string' && value.includes('\0')) throw new SyntaxError();
+      return value;
+    },
+  }),
+);
+app.use((req, _res, next) => {
+  if (req.path.includes('%00')) throw new ApiError(400, 'INVALID_INPUT');
+  next();
+});
 
 app.get('/health', (_req, res) => {
   res.json({ ok: true });

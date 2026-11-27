@@ -192,3 +192,29 @@ class FormPage extends StatelessWidget {
     ),
   );
 }
+
+/// Asks before something that cannot be undone.
+Future<bool> confirmAction(
+  BuildContext context,
+  String question,
+  String action,
+) async {
+  final back = context.l10n.goBack;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      content: Text(question),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialog).pop(false),
+          child: Text(back),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialog).pop(true),
+          child: Text(action),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}

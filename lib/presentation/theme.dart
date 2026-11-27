@@ -21,6 +21,8 @@ ThemeData buildTheme() {
       clipBehavior: Clip.antiAlias,
       shape: rounded.copyWith(side: BorderSide(color: colors.outlineVariant)),
     ),
+    // Same white as the text boxes, whose labels sit half outside them.
+    dialogTheme: const DialogThemeData(backgroundColor: Colors.white),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: Colors.white,

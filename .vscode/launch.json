@@ -5,7 +5,8 @@
       "name": "Mashawir",
       "type": "dart",
       "request": "launch",
-      "program": "lib/main.dart"
+      "program": "lib/main.dart",
+      "toolArgs": ["--dart-define=API_URL=https://mashawir-api.onrender.com"]
     }
   ]
 }

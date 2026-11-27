@@ -1,67 +1,8 @@
 import assert from 'node:assert/strict';
-import type { AddressInfo } from 'node:net';
-import { after, before, test } from 'node:test';
-import { app } from '../src/app.ts';
+import { test } from 'node:test';
 import { db } from '../src/db.ts';
-import { seedAdmin } from '../src/seed.ts';
 import { normalizeJordanPhone } from '../src/validation.ts';
-
-let base = '';
-let server: ReturnType<typeof app.listen>;
-
-before(async () => {
-  process.env.ADMIN_PHONE = '0790000000';
-  process.env.ADMIN_PASSWORD = 'admin-password';
-  await seedAdmin();
-  server = app.listen(0);
-  base = `http://localhost:${(server.address() as AddressInfo).port}`;
-});
-
-after(async () => {
-  server.close();
-  await db.$disconnect();
-});
-
-async function call(method: string, path: string, token?: string, body?: object) {
-  const response = await fetch(base + path, {
-    method,
-    headers: {
-      'content-type': 'application/json',
-      ...(token && { authorization: `Bearer ${token}` }),
-    },
-    body: body && JSON.stringify(body),
-  });
-  const text = await response.text();
-  return { status: response.status, body: text ? JSON.parse(text) : null };
-}
-
-async function register(name: string, phone: string) {
-  const result = await call('POST', '/auth/register', undefined, {
-    name,
-    phone,
-    password: 'password123',
-    otp: '123456',
-  });
-  assert.equal(result.status, 201);
-  return { token: result.body.token as string, id: result.body.user.id as string };
-}
-
-const login = async (phone: string, password: string) =>
-  call('POST', '/auth/login', undefined, { phone, password });
-
-const task = {
-  category: 'findItem',
-  details: { place: 'Mall', item: 'شاحن', ifUnavailable: 'Call me', extra: 'x' },
-};
-
-const application = {
-  contactPhone: '0781111111',
-  days: ['sun', 'mon'],
-  fromTime: '09:00',
-  toTime: '17:00',
-  categories: ['findItem'],
-  areas: 'Abdoun',
-};
+import { application, call, login, register, task } from './helpers.ts';
 
 test('Jordanian mobile numbers are normalised and others rejected', () => {
   for (const valid of ['0791234567', '791234567', '+962 79 123 4567', '00962791234567', '٠٧٩١٢٣٤٥٦٧']) {
@@ -193,7 +134,13 @@ test('apply, approve, race to accept, finish, report and delete', async () => {
     (await call('POST', `/admin/reports/${reports[0].id}/resolve`, admin)).status,
     204,
   );
-  assert.deepEqual((await call('GET', '/admin/reports', admin)).body, []);
+  // Resolved reports are kept for later review.
+  const [resolved] = (await call('GET', '/admin/reports', admin)).body;
+  assert.equal(resolved.status, 'RESOLVED');
+  assert.equal(resolved.resolvedBy.name, 'Admin');
+  assert.equal(resolved.resolvedBy.passwordHash, undefined);
+  assert.ok(resolved.resolvedAt);
+  assert.equal(resolved.task.events.length, 6);
 
   // A declined offer is hidden only from the tasker who declined it.
   const next = (await call('POST', '/tasks', customer.token, task)).body.id;
@@ -205,7 +152,10 @@ test('apply, approve, race to accept, finish, report and delete', async () => {
   assert.equal((await call('GET', '/me', customer.token)).status, 401);
   assert.equal((await login('0792000001', 'password123')).status, 401);
   assert.equal((await call('GET', '/tasks', rival.token)).body.offers.length, 0);
-  assert.equal((await db.user.findUniqueOrThrow({ where: { id: customer.id } })).name, 'Deleted user');
+  // They had a task accepted, so the name and number are kept for admins.
+  const closed = await db.user.findUniqueOrThrow({ where: { id: customer.id } });
+  assert.equal(closed.name, 'Customer');
+  assert.equal(closed.formerPhone, '+962792000001');
   assert.equal((await call('DELETE', '/me', admin, { password: 'admin-password' })).status, 403);
   // The number is free to register again.
   await register('Again', '0792000001');

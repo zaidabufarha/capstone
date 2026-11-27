@@ -141,6 +141,48 @@ class DetailsCard extends StatelessWidget {
   }
 }
 
+class ResultNoteCard extends StatelessWidget {
+  const ResultNoteCard(this.note, {super.key});
+
+  final String note;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      leading: const Icon(Icons.receipt_long),
+      title: Text(context.l10n.resultNote),
+      subtitle: Text(note),
+    ),
+  );
+}
+
+/// A task's status changes and progress messages, with their times.
+class Timeline extends StatelessWidget {
+  const Timeline(this.history, {super.key});
+
+  final List<StatusEntry> history;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      children: [
+        for (final entry in history)
+          ListTile(
+            dense: true,
+            leading: Icon(
+              entry.update == null
+                  ? Icons.check_circle
+                  : Icons.chat_bubble_outline,
+              color: statusColor(entry.status),
+            ),
+            title: Text(entry.update ?? context.l10n.statusLabel(entry.status)),
+            subtitle: Text(context.formatDateTime(entry.at)),
+          ),
+      ],
+    ),
+  );
+}
+
 class PriceCard extends StatelessWidget {
   const PriceCard({super.key, required this.label, required this.price});
 

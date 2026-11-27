@@ -12,22 +12,16 @@ class ApiTaskRepository implements TaskRepository {
     id: json['id'] as String,
     category: enumFrom(TaskCategory.values, json['category']),
     details: detailsFrom(json['details'] as Map<String, dynamic>),
-    preferredTime: json['preferredTime'] == null
-        ? null
-        : timeFrom(json['preferredTime']),
+    preferredTime: optionalTimeFrom(json['preferredTime']),
     price: json['price'] as int,
     status: enumFrom(TaskStatus.values, json['status']),
     resultNote: json['resultNote'] as String?,
     hasTasker: json['hasTasker'] as bool,
     reported: json['reported'] as bool,
-    history: [
-      for (final entry in json['history'] as List)
-        (
-          status: enumFrom(TaskStatus.values, entry['status']),
-          update: entry['update'] as String?,
-          at: timeFrom(entry['at']),
-        ),
-    ],
+    closedBy: json['closedBy'] == null
+        ? null
+        : enumFrom(Closer.values, json['closedBy']),
+    history: historyFrom(json['history']),
   );
 
   @override

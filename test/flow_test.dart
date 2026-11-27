@@ -160,7 +160,94 @@ void main() {
     await stop(tester);
   });
 
-  testWidgets('admin approves an applicant', (tester) async {
+  const admin = User(
+    id: '9',
+    name: 'Admin',
+    phone: '+962790000000',
+    role: Role.admin,
+  );
+
+  testWidgets('admin still sees how to reach a deleted account', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      auth: FakeAuth(admin),
+      admin: FakeAdmin(
+        reporter: (name: 'Cara', phone: '+962770000000', deleted: true),
+      ),
+    );
+    await tap(tester, 'Reports');
+    expect(find.textContaining('+962770000000'), findsOneWidget);
+    expect(find.textContaining('Deleted account'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await stop(tester);
+  });
+
+  testWidgets('an erased account shows no placeholder data', (tester) async {
+    await start(
+      tester,
+      auth: FakeAuth(admin),
+      admin: FakeAdmin(
+        reporter: (name: 'Deleted user', phone: null, deleted: true),
+      ),
+    );
+    await tap(tester, 'Reports');
+    expect(find.text('Deleted account'), findsOneWidget);
+    expect(find.textContaining('Deleted user'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await stop(tester);
+  });
+
+  testWidgets('admin completes a job only after confirming', (tester) async {
+    final jobs = FakeAdmin();
+    await start(tester, auth: FakeAuth(admin), admin: jobs);
+    await tap(tester, 'Jobs');
+    await tap(tester, 'Find an item');
+    await tap(tester, 'Mark as completed');
+    await tap(tester, 'Go back');
+    expect(jobs.jobStatus, TaskStatus.awaitingConfirmation);
+    await tap(tester, 'Mark as completed');
+    await tap(tester, 'Mark as completed');
+    expect(jobs.jobStatus, TaskStatus.completed);
+    expect(find.text('Marked completed by'), findsOneWidget);
+    expect(find.text('Cancel task'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await stop(tester);
+  });
+
+  testWidgets('admin cancels a job', (tester) async {
+    final jobs = FakeAdmin();
+    await start(tester, auth: FakeAuth(admin), admin: jobs);
+    await tap(tester, 'Jobs');
+    await tap(tester, 'Find an item');
+    await tap(tester, 'Cancel task');
+    await tap(tester, 'Cancel task');
+    expect(jobs.jobStatus, TaskStatus.cancelled);
+    expect(find.text('Cancelled by'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await stop(tester);
+  });
+
+  testWidgets('customer cancels a request before work starts', (tester) async {
+    final tasks = FakeTasks()..mine = TaskStatus.accepted;
+    await start(tester, auth: FakeAuth(sara), tasks: tasks);
+    await tester.scrollUntilVisible(find.text('Mall'), 200);
+    await tap(tester, 'Mall');
+    await tap(tester, 'Cancel request');
+    await tap(tester, 'Go back');
+    expect(tasks.mine, TaskStatus.accepted);
+    await tap(tester, 'Cancel request');
+    await tap(tester, 'Cancel task');
+    expect(find.text('You cancelled this task.'), findsOneWidget);
+    expect(find.text('Cancel request'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await stop(tester);
+  });
+
+  testWidgets('admin approves an applicant and resolves a report', (
+    tester,
+  ) async {
     final admin = FakeAdmin();
     await start(
       tester,
@@ -179,7 +266,22 @@ void main() {
     await tap(tester, 'Approve');
     expect(find.text('No applications waiting.'), findsOneWidget);
     await tap(tester, 'Reports');
+    expect(find.text('Resolved problems'), findsNothing);
+    await tap(tester, 'Details');
+    expect(find.text('Leaving'), findsOneWidget);
+    await tap(tester, 'Mark as resolved');
+    // Stays open on the same report, now showing who resolved it.
+    expect(find.text('Resolved by'), findsOneWidget);
+    expect(find.text('Mark as resolved'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.text('No open reports.'), findsOneWidget);
+    expect(find.text('Resolved problems'), findsOneWidget);
+    // Minimised until pressed.
+    expect(find.text('Resolved by'), findsNothing);
+    await tap(tester, 'Never showed up');
+    expect(find.text('Resolved by'), findsOneWidget);
+    expect(find.text('Leaving'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await stop(tester);
   });

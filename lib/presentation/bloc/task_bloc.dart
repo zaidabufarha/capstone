@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../domain/failure.dart';
 import '../../domain/task_repository.dart';
 import '../../domain/task_request.dart';
 
@@ -7,7 +8,16 @@ sealed class TaskEvent {
   const TaskEvent();
 }
 
-final class TaskCreated extends TaskEvent {
+final class TasksRefreshed extends TaskEvent {
+  const TasksRefreshed();
+}
+
+/// Something the user did, which changes data on the server.
+sealed class TaskCommand extends TaskEvent {
+  const TaskCommand();
+}
+
+final class TaskCreated extends TaskCommand {
   const TaskCreated(this.category, this.details, this.preferredTime);
 
   final TaskCategory category;
@@ -15,72 +25,114 @@ final class TaskCreated extends TaskEvent {
   final DateTime? preferredTime;
 }
 
-final class TaskMoved extends TaskEvent {
-  const TaskMoved(this.id, this.to, {this.note});
+final class TaskActed extends TaskCommand {
+  const TaskActed(this.id, this.action, {this.text});
 
   final String id;
-  final TaskStatus to;
-  final String? note;
+  final TaskAction action;
+  final String? text;
 }
 
-final class TaskUpdateSent extends TaskEvent {
-  const TaskUpdateSent(this.id, this.text);
+class TaskState {
+  const TaskState({
+    this.board = const TaskBoard(),
+    this.loaded = false,
+    this.offline = false,
+    this.busy = false,
+    this.error,
+  });
 
-  final String id;
-  final String text;
+  final TaskBoard board;
+  final bool loaded;
+
+  /// The last refresh failed, so [board] may be out of date.
+  final bool offline;
+
+  /// A command is in flight. When it turns false, [error] says how it went.
+  final bool busy;
+  final String? error;
+
+  TaskState copyWith({
+    TaskBoard? board,
+    bool? loaded,
+    bool? offline,
+    bool? busy,
+    String? Function()? error,
+  }) => TaskState(
+    board: board ?? this.board,
+    loaded: loaded ?? this.loaded,
+    offline: offline ?? this.offline,
+    busy: busy ?? this.busy,
+    error: error == null ? this.error : error(),
+  );
 }
 
-// shortcut: no loading or error state because the repository is in memory;
-// add both along with the network repository.
-class TaskBloc extends Bloc<TaskEvent, List<TaskRequest>> {
-  TaskBloc(this._repository) : super(const []) {
-    on<TaskCreated>(_onCreated);
-    on<TaskMoved>(_onMoved);
-    on<TaskUpdateSent>(_onUpdateSent);
+class TaskBloc extends Bloc<TaskEvent, TaskState> {
+  TaskBloc(this._repository) : super(const TaskState()) {
+    on<TasksRefreshed>(_onRefreshed);
+    on<TaskCommand>(_onCommand);
   }
 
   final TaskRepository _repository;
-  var _lastId = 0;
+  var _refreshing = false;
 
-  Future<void> _onCreated(
-    TaskCreated event,
-    Emitter<List<TaskRequest>> emit,
+  /// Bumped by commands so that older refresh results are thrown away.
+  var _version = 0;
+
+  Future<void> _onRefreshed(
+    TasksRefreshed event,
+    Emitter<TaskState> emit,
   ) async {
-    await _repository.save(
-      TaskRequest.create(
-        id: '${++_lastId}',
-        category: event.category,
-        details: event.details,
-        preferredTime: event.preferredTime,
-        now: DateTime.now(),
+    // On a slow network, don't pile up a request every 5 seconds.
+    if (_refreshing) return;
+    _refreshing = true;
+    final version = _version;
+    try {
+      final board = await _repository.fetchBoard();
+      if (version == _version) {
+        emit(state.copyWith(board: board, loaded: true, offline: false));
+      }
+    } on Failure {
+      if (version == _version) emit(state.copyWith(offline: true));
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  Future<void> _onCommand(TaskCommand command, Emitter<TaskState> emit) async {
+    // Ignores double taps.
+    if (state.busy) return;
+    _version++;
+    emit(state.copyWith(busy: true, error: () => null));
+
+    String? error;
+    try {
+      switch (command) {
+        case TaskCreated(:final category, :final details, :final preferredTime):
+          await _repository.create(category, details, preferredTime);
+        case TaskActed(:final id, :final action, :final text):
+          await _repository.act(id, action, text: text);
+      }
+    } on Failure catch (failure) {
+      error = failure.code;
+    }
+
+    // Refresh even after an error: "already taken" means our list is stale.
+    TaskBoard? board;
+    try {
+      board = await _repository.fetchBoard();
+    } on Failure {
+      // The next refresh will catch up.
+    }
+    _version++;
+    emit(
+      state.copyWith(
+        board: board,
+        loaded: board != null ? true : null,
+        offline: board == null,
+        busy: false,
+        error: () => error,
       ),
     );
-    emit(await _repository.fetchAll());
   }
-
-  Future<void> _onMoved(
-    TaskMoved event,
-    Emitter<List<TaskRequest>> emit,
-  ) async {
-    final task = await _find(event.id);
-    // Ignores stale taps, such as accepting an offer that was just declined.
-    if (task == null || !task.canMoveTo(event.to, note: event.note)) return;
-    await _repository.save(
-      task.moveTo(event.to, DateTime.now(), note: event.note),
-    );
-    emit(await _repository.fetchAll());
-  }
-
-  Future<void> _onUpdateSent(
-    TaskUpdateSent event,
-    Emitter<List<TaskRequest>> emit,
-  ) async {
-    final task = await _find(event.id);
-    if (task == null || !task.canAddUpdate(event.text)) return;
-    await _repository.save(task.addUpdate(event.text, DateTime.now()));
-    emit(await _repository.fetchAll());
-  }
-
-  Future<TaskRequest?> _find(String id) async =>
-      (await _repository.fetchAll()).where((t) => t.id == id).firstOrNull;
 }

@@ -183,6 +183,28 @@ class SectionTitle extends StatelessWidget {
   );
 }
 
+class OfflineBar extends StatelessWidget {
+  const OfflineBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        color: colors.errorContainer,
+        padding: const EdgeInsets.all(8),
+        child: Text(
+          context.l10n.offline,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: colors.onErrorContainer),
+        ),
+      ),
+    );
+  }
+}
+
 class EmptyHint extends StatelessWidget {
   const EmptyHint(this.icon, this.text, {super.key});
 

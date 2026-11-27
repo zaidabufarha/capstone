@@ -22,6 +22,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tabWork => 'العمل';
 
   @override
+  String get tabSettings => 'الإعدادات';
+
+  @override
   String get homeHeading => 'ما الذي تحتاج إلى إنجازه؟';
 
   @override
@@ -31,11 +34,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noRequests => 'لا توجد طلبات بعد. اختر فئة من الأعلى لإنشاء طلب.';
 
   @override
-  String get newOffers => 'عروض جديدة';
+  String get newOffers => 'المهام المتاحة';
 
   @override
-  String get noOffers =>
-      'لا توجد عروض حالياً. تظهر هنا الطلبات المرسلة من تبويب «اطلب مساعدة».';
+  String get noOffers => 'لا توجد مهام متاحة حالياً. تظهر المهام الجديدة هنا.';
 
   @override
   String get myJobs => 'مهامي';
@@ -140,13 +142,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get payAndSend => 'ادفع وأرسل الطلب';
 
   @override
-  String get requestSent => 'تم إرسال الطلب إلى منفذ مهام';
+  String get requestSent => 'تم إرسال الطلب';
 
   @override
-  String get statusOffered => 'تم إرسال العرض';
-
-  @override
-  String get statusDeclined => 'مرفوض';
+  String get statusOffered => 'متاح';
 
   @override
   String get statusAccepted => 'مقبول';
@@ -200,9 +199,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get waitingForTasker => 'بانتظار أن يقبل أحد المنفذين.';
 
   @override
-  String get sendToAnother => 'إرسال إلى منفذ آخر';
-
-  @override
   String get taskerAccepted => 'قبل أحد المنفذين طلبك.';
 
   @override
@@ -213,4 +209,247 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get taskCompleted => 'اكتملت هذه المهمة.';
+
+  @override
+  String get taskGone => 'لم تعد هذه المهمة متاحة.';
+
+  @override
+  String get reportProblem => 'الإبلاغ عن مشكلة';
+
+  @override
+  String get reportReason => 'ماذا حدث؟';
+
+  @override
+  String get reportSent => 'تم إرسال البلاغ إلى المشرفين';
+
+  @override
+  String get alreadyReportedNote =>
+      'لقد أبلغت عن هذه المهمة. سيراجعها أحد المشرفين.';
+
+  @override
+  String get send => 'إرسال';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get logIn => 'تسجيل الدخول';
+
+  @override
+  String get logOut => 'تسجيل الخروج';
+
+  @override
+  String get createAccount => 'إنشاء حساب';
+
+  @override
+  String get fullName => 'الاسم الكامل';
+
+  @override
+  String get phoneNumber => 'رقم الهاتف';
+
+  @override
+  String get invalidPhone => 'أدخل رقم هاتف أردني، مثل 0791234567';
+
+  @override
+  String get password => 'كلمة المرور';
+
+  @override
+  String get currentPassword => 'كلمة المرور الحالية';
+
+  @override
+  String get newPassword => 'كلمة المرور الجديدة';
+
+  @override
+  String get confirmPassword => 'أعد كتابة كلمة المرور الجديدة';
+
+  @override
+  String get passwordsDontMatch => 'كلمتا المرور غير متطابقتين';
+
+  @override
+  String get shortPassword => 'استخدم 8 أحرف على الأقل';
+
+  @override
+  String get showPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get sendCode => 'إرسال الرمز';
+
+  @override
+  String get verificationCode => 'رمز التحقق';
+
+  @override
+  String get demoCode => 'نسخة تجريبية: الرمز هو 123456.';
+
+  @override
+  String get changeDetails => 'تعديل البيانات';
+
+  @override
+  String get connecting => 'جارٍ الاتصال… قد يستغرق تشغيل الخادم دقيقة.';
+
+  @override
+  String get cantConnect => 'تعذر الوصول إلى الخادم.';
+
+  @override
+  String get retry => 'إعادة المحاولة';
+
+  @override
+  String get offline => 'لا يوجد اتصال. جارٍ المحاولة مجدداً…';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get editName => 'تعديل الاسم';
+
+  @override
+  String get changePassword => 'تغيير كلمة المرور';
+
+  @override
+  String get passwordChanged => 'تم تغيير كلمة المرور';
+
+  @override
+  String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String get deleteAccountWarning =>
+      'سيتم مسح اسمك ورقمك وكلمة مرورك نهائياً، ولا يمكن التراجع عن ذلك. ستُحذف الطلبات المفتوحة.';
+
+  @override
+  String get becomeTasker => 'انضم كمنفذ مهام';
+
+  @override
+  String get becomeTaskerText =>
+      'اكسب المال بإنجاز المشاوير. قدّم طلبك وسيتصل بك أحد المشرفين قبل الموافقة.';
+
+  @override
+  String get applyAgain => 'التقديم مجدداً';
+
+  @override
+  String get applicationPending => 'طلبك قيد المراجعة. سيتصل بك أحد المشرفين.';
+
+  @override
+  String get applicationRejected => 'لم تتم الموافقة على طلبك.';
+
+  @override
+  String get contactPhone => 'رقم للتواصل معك';
+
+  @override
+  String get availableDays => 'الأيام التي يمكنك العمل فيها';
+
+  @override
+  String get fromTime => 'من';
+
+  @override
+  String get toTime => 'إلى';
+
+  @override
+  String get taskTypes => 'المهام التي ترغب بتنفيذها';
+
+  @override
+  String get areas => 'المناطق التي تغطيها';
+
+  @override
+  String get areasHint => 'عبدون، الصويفية…';
+
+  @override
+  String get selectAtLeastOne => 'اختر يوماً واحداً ونوع مهمة واحداً على الأقل';
+
+  @override
+  String get submitApplication => 'إرسال الطلب';
+
+  @override
+  String get applicationSent => 'تم إرسال طلبك';
+
+  @override
+  String get daySat => 'السبت';
+
+  @override
+  String get daySun => 'الأحد';
+
+  @override
+  String get dayMon => 'الاثنين';
+
+  @override
+  String get dayTue => 'الثلاثاء';
+
+  @override
+  String get dayWed => 'الأربعاء';
+
+  @override
+  String get dayThu => 'الخميس';
+
+  @override
+  String get dayFri => 'الجمعة';
+
+  @override
+  String get tabApplicants => 'المتقدمون';
+
+  @override
+  String get tabReports => 'البلاغات';
+
+  @override
+  String get noApplicants => 'لا توجد طلبات بانتظار المراجعة.';
+
+  @override
+  String get noReports => 'لا توجد بلاغات مفتوحة.';
+
+  @override
+  String get approve => 'موافقة';
+
+  @override
+  String get reject => 'رفض';
+
+  @override
+  String get resolve => 'إغلاق البلاغ';
+
+  @override
+  String get reporter => 'مقدم البلاغ';
+
+  @override
+  String get reportedPerson => 'المبلَّغ عنه';
+
+  @override
+  String get deletedUser => 'حساب محذوف';
+
+  @override
+  String get partnerNoInterface => 'واجهة الشركاء غير متاحة بعد.';
+
+  @override
+  String get errorWrongOtp => 'الرمز غير صحيح';
+
+  @override
+  String get errorPhoneTaken => 'يوجد حساب بهذا الرقم';
+
+  @override
+  String get errorWrongLogin => 'رقم الهاتف أو كلمة المرور غير صحيحة';
+
+  @override
+  String get errorSignedOut => 'يرجى تسجيل الدخول مجدداً';
+
+  @override
+  String get errorWrongPassword => 'كلمة المرور غير صحيحة';
+
+  @override
+  String get errorActiveTasks => 'أنهِ مهامك الجارية أولاً';
+
+  @override
+  String get errorNotAllowed => 'غير مسموح لك بذلك';
+
+  @override
+  String get errorTaskTaken => 'أخذ شخص آخر هذه المهمة';
+
+  @override
+  String get errorChanged => 'حدث تغيير في هذه الأثناء. تحقق وحاول مجدداً.';
+
+  @override
+  String get errorAlreadyReported => 'لقد أبلغت عن هذه المهمة مسبقاً';
+
+  @override
+  String get errorNetwork => 'لا يوجد اتصال بالخادم';
+
+  @override
+  String get errorGeneric => 'حدث خطأ ما. حاول مجدداً.';
 }

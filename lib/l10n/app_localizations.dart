@@ -122,6 +122,12 @@ abstract class AppLocalizations {
   /// **'Work'**
   String get tabWork;
 
+  /// No description provided for @tabSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get tabSettings;
+
   /// No description provided for @homeHeading.
   ///
   /// In en, this message translates to:
@@ -143,13 +149,13 @@ abstract class AppLocalizations {
   /// No description provided for @newOffers.
   ///
   /// In en, this message translates to:
-  /// **'New offers'**
+  /// **'Open tasks'**
   String get newOffers;
 
   /// No description provided for @noOffers.
   ///
   /// In en, this message translates to:
-  /// **'No offers right now. Requests sent from the Get help tab appear here.'**
+  /// **'No open tasks right now. New ones appear here.'**
   String get noOffers;
 
   /// No description provided for @myJobs.
@@ -347,20 +353,14 @@ abstract class AppLocalizations {
   /// No description provided for @requestSent.
   ///
   /// In en, this message translates to:
-  /// **'Request sent to a tasker'**
+  /// **'Request sent'**
   String get requestSent;
 
   /// No description provided for @statusOffered.
   ///
   /// In en, this message translates to:
-  /// **'Offer sent'**
+  /// **'Open'**
   String get statusOffered;
-
-  /// No description provided for @statusDeclined.
-  ///
-  /// In en, this message translates to:
-  /// **'Declined'**
-  String get statusDeclined;
 
   /// No description provided for @statusAccepted.
   ///
@@ -464,12 +464,6 @@ abstract class AppLocalizations {
   /// **'Waiting for a tasker to accept.'**
   String get waitingForTasker;
 
-  /// No description provided for @sendToAnother.
-  ///
-  /// In en, this message translates to:
-  /// **'Send to another tasker'**
-  String get sendToAnother;
-
   /// No description provided for @taskerAccepted.
   ///
   /// In en, this message translates to:
@@ -493,6 +487,486 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This task is complete.'**
   String get taskCompleted;
+
+  /// No description provided for @taskGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This task is no longer available.'**
+  String get taskGone;
+
+  /// No description provided for @reportProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportProblem;
+
+  /// No description provided for @reportReason.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get reportReason;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Report sent to the admins'**
+  String get reportSent;
+
+  /// No description provided for @alreadyReportedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported this task. An admin will review it.'**
+  String get alreadyReportedNote;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @logIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get logIn;
+
+  /// No description provided for @logOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get logOut;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @fullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get fullName;
+
+  /// No description provided for @phoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get phoneNumber;
+
+  /// No description provided for @invalidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a Jordanian mobile number, such as 0791234567'**
+  String get invalidPhone;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @currentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPassword;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @confirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat new password'**
+  String get confirmPassword;
+
+  /// No description provided for @passwordsDontMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords do not match'**
+  String get passwordsDontMatch;
+
+  /// No description provided for @shortPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters'**
+  String get shortPassword;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @sendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get sendCode;
+
+  /// No description provided for @verificationCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get verificationCode;
+
+  /// No description provided for @demoCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Prototype: the code is 123456.'**
+  String get demoCode;
+
+  /// No description provided for @changeDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Change details'**
+  String get changeDetails;
+
+  /// No description provided for @connecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting… The server can take a minute to wake up.'**
+  String get connecting;
+
+  /// No description provided for @cantConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the server.'**
+  String get cantConnect;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
+
+  /// No description provided for @offline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Trying again…'**
+  String get offline;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @editName.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name'**
+  String get editName;
+
+  /// No description provided for @changePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePassword;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed'**
+  String get passwordChanged;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently erases your name, number and password. It cannot be undone. Open requests are removed.'**
+  String get deleteAccountWarning;
+
+  /// No description provided for @becomeTasker.
+  ///
+  /// In en, this message translates to:
+  /// **'Become a tasker'**
+  String get becomeTasker;
+
+  /// No description provided for @becomeTaskerText.
+  ///
+  /// In en, this message translates to:
+  /// **'Earn money by completing errands. Apply, and an admin will call you before approving.'**
+  String get becomeTaskerText;
+
+  /// No description provided for @applyAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply again'**
+  String get applyAgain;
+
+  /// No description provided for @applicationPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your application is under review. An admin will call you.'**
+  String get applicationPending;
+
+  /// No description provided for @applicationRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your application was not approved.'**
+  String get applicationRejected;
+
+  /// No description provided for @contactPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Number to call you on'**
+  String get contactPhone;
+
+  /// No description provided for @availableDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days you can work'**
+  String get availableDays;
+
+  /// No description provided for @fromTime.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get fromTime;
+
+  /// No description provided for @toTime.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get toTime;
+
+  /// No description provided for @taskTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks you are willing to do'**
+  String get taskTypes;
+
+  /// No description provided for @areas.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas you can cover'**
+  String get areas;
+
+  /// No description provided for @areasHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Abdoun, Sweifieh…'**
+  String get areasHint;
+
+  /// No description provided for @selectAtLeastOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one day and one task type'**
+  String get selectAtLeastOne;
+
+  /// No description provided for @submitApplication.
+  ///
+  /// In en, this message translates to:
+  /// **'Send application'**
+  String get submitApplication;
+
+  /// No description provided for @applicationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Application sent'**
+  String get applicationSent;
+
+  /// No description provided for @daySat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get daySat;
+
+  /// No description provided for @daySun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get daySun;
+
+  /// No description provided for @dayMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get dayMon;
+
+  /// No description provided for @dayTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get dayTue;
+
+  /// No description provided for @dayWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get dayWed;
+
+  /// No description provided for @dayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get dayThu;
+
+  /// No description provided for @dayFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get dayFri;
+
+  /// No description provided for @tabApplicants.
+  ///
+  /// In en, this message translates to:
+  /// **'Applicants'**
+  String get tabApplicants;
+
+  /// No description provided for @tabReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get tabReports;
+
+  /// No description provided for @noApplicants.
+  ///
+  /// In en, this message translates to:
+  /// **'No applications waiting.'**
+  String get noApplicants;
+
+  /// No description provided for @noReports.
+  ///
+  /// In en, this message translates to:
+  /// **'No open reports.'**
+  String get noReports;
+
+  /// No description provided for @approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approve;
+
+  /// No description provided for @reject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get reject;
+
+  /// No description provided for @resolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve'**
+  String get resolve;
+
+  /// No description provided for @reporter.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported by'**
+  String get reporter;
+
+  /// No description provided for @reportedPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Against'**
+  String get reportedPerson;
+
+  /// No description provided for @deletedUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted account'**
+  String get deletedUser;
+
+  /// No description provided for @partnerNoInterface.
+  ///
+  /// In en, this message translates to:
+  /// **'The partner interface is not available yet.'**
+  String get partnerNoInterface;
+
+  /// No description provided for @errorWrongOtp.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not correct'**
+  String get errorWrongOtp;
+
+  /// No description provided for @errorPhoneTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That number already has an account'**
+  String get errorPhoneTaken;
+
+  /// No description provided for @errorWrongLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong number or password'**
+  String get errorWrongLogin;
+
+  /// No description provided for @errorSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Please log in again'**
+  String get errorSignedOut;
+
+  /// No description provided for @errorWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password'**
+  String get errorWrongPassword;
+
+  /// No description provided for @errorActiveTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your active tasks first'**
+  String get errorActiveTasks;
+
+  /// No description provided for @errorNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not allowed to do that'**
+  String get errorNotAllowed;
+
+  /// No description provided for @errorTaskTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else already took this task'**
+  String get errorTaskTaken;
+
+  /// No description provided for @errorChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This changed in the meantime. Please check and try again.'**
+  String get errorChanged;
+
+  /// No description provided for @errorAlreadyReported.
+  ///
+  /// In en, this message translates to:
+  /// **'You already reported this task'**
+  String get errorAlreadyReported;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the server'**
+  String get errorNetwork;
+
+  /// No description provided for @errorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get errorGeneric;
 }
 
 class _AppLocalizationsDelegate

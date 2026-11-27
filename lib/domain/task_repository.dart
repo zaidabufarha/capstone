@@ -1,9 +1,14 @@
 import 'task_request.dart';
 
 abstract interface class TaskRepository {
-  /// Newest first.
-  Future<List<TaskRequest>> fetchAll();
+  Future<TaskBoard> fetchBoard();
 
-  /// Adds the task, or replaces the one with the same id.
-  Future<void> save(TaskRequest task);
+  Future<void> create(
+    TaskCategory category,
+    Map<TaskField, String> details,
+    DateTime? preferredTime,
+  );
+
+  /// [text] is required for updates, finishing and reporting.
+  Future<void> act(String taskId, TaskAction action, {String? text});
 }

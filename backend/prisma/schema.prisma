@@ -1,0 +1,148 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+  PARTNER
+}
+
+enum TaskerStatus {
+  NOT_APPLIED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TaskStatus {
+  OFFERED
+  ACCEPTED
+  IN_PROGRESS
+  AWAITING_CONFIRMATION
+  COMPLETED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+}
+
+model User {
+  id           String       @id @default(uuid())
+  name         String
+  /// +9627XXXXXXXX, or "deleted:<id>" once the account is deleted.
+  phone        String       @unique
+  passwordHash String
+  role         Role         @default(USER)
+  taskerStatus TaskerStatus @default(NOT_APPLIED)
+  createdAt    DateTime     @default(now())
+  deletedAt    DateTime?
+
+  sessions         Session[]
+  application      TaskerApplication?
+  requests         Task[]              @relation("customer")
+  jobs             Task[]              @relation("tasker")
+  declines         TaskDecline[]
+  reportsMade      Report[]            @relation("reporter")
+  reportsReceived  Report[]            @relation("reported")
+  reportsResolved  Report[]            @relation("resolver")
+}
+
+model Session {
+  /// SHA-256 of the token; the token itself is never stored.
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model TaskerApplication {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contactPhone String
+  days         String[]
+  fromTime     String
+  toTime       String
+  categories   String[]
+  areas        String
+  notes        String   @default("")
+  submittedAt  DateTime @default(now())
+}
+
+model Task {
+  id            String     @id @default(uuid())
+  customerId    String
+  customer      User       @relation("customer", fields: [customerId], references: [id])
+  taskerId      String?
+  tasker        User?      @relation("tasker", fields: [taskerId], references: [id])
+  category      String
+  details       Json
+  /// Null means as soon as possible.
+  preferredTime DateTime?
+  /// Whole Jordanian dinars, fixed when the task is created.
+  price         Int
+  status        TaskStatus @default(OFFERED)
+  resultNote    String?
+  createdAt     DateTime   @default(now())
+
+  events   TaskEvent[]
+  declines TaskDecline[]
+  reports  Report[]
+
+  @@index([customerId])
+  @@index([taskerId])
+  @@index([status])
+}
+
+/// One timeline entry: a status change, or a progress message when update is set.
+model TaskEvent {
+  id     Int        @id @default(autoincrement())
+  taskId String
+  task   Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  status TaskStatus
+  update String?
+  at     DateTime   @default(now())
+
+  @@index([taskId])
+}
+
+/// Hides an open task from a tasker who declined it.
+model TaskDecline {
+  taskId String
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+}
+
+model Report {
+  id           String       @id @default(uuid())
+  taskId       String
+  task         Task         @relation(fields: [taskId], references: [id])
+  reporterId   String
+  reporter     User         @relation("reporter", fields: [reporterId], references: [id])
+  reportedId   String
+  reported     User         @relation("reported", fields: [reportedId], references: [id])
+  reason       String
+  status       ReportStatus @default(OPEN)
+  createdAt    DateTime     @default(now())
+  resolvedById String?
+  resolvedBy   User?        @relation("resolver", fields: [resolvedById], references: [id])
+  resolvedAt   DateTime?
+
+  @@unique([taskId, reporterId])
+  @@index([status])
+}

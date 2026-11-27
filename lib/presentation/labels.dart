@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/task_request.dart';
+import '../domain/tasker_application.dart';
 import '../l10n/app_localizations.dart';
 
 extension L10nContext on BuildContext {
@@ -14,6 +15,13 @@ extension L10nContext on BuildContext {
 
   String formatPreferredTime(DateTime? time) =>
       time == null ? l10n.asSoonAsPossible : formatDateTime(time);
+
+  /// Replaces any message still showing, so news is never queued behind old news.
+  void showMessage(String text) => ScaffoldMessenger.of(this)
+    ..removeCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  void showError(String code) => showMessage(l10n.errorText(code));
 }
 
 extension TaskLabels on AppLocalizations {
@@ -50,11 +58,42 @@ extension TaskLabels on AppLocalizations {
 
   String statusLabel(TaskStatus status) => switch (status) {
     TaskStatus.offered => statusOffered,
-    TaskStatus.declined => statusDeclined,
     TaskStatus.accepted => statusAccepted,
     TaskStatus.inProgress => statusInProgress,
     TaskStatus.awaitingConfirmation => statusAwaitingConfirmation,
     TaskStatus.completed => statusCompleted,
+  };
+
+  String weekdayName(Weekday day) => switch (day) {
+    Weekday.sat => daySat,
+    Weekday.sun => daySun,
+    Weekday.mon => dayMon,
+    Weekday.tue => dayTue,
+    Weekday.wed => dayWed,
+    Weekday.thu => dayThu,
+    Weekday.fri => dayFri,
+  };
+
+  /// Codes come from the server; see backend/src.
+  String errorText(String code) => switch (code) {
+    'INVALID_PHONE' => invalidPhone,
+    'WEAK_PASSWORD' => shortPassword,
+    'WRONG_OTP' => errorWrongOtp,
+    'PHONE_TAKEN' => errorPhoneTaken,
+    'WRONG_LOGIN' => errorWrongLogin,
+    'UNAUTHORIZED' => errorSignedOut,
+    'WRONG_PASSWORD' => errorWrongPassword,
+    'ACTIVE_TASKS' => errorActiveTasks,
+    'FORBIDDEN' || 'NOT_APPROVED' || 'ADMIN_CANNOT_DELETE' => errorNotAllowed,
+    'TASK_TAKEN' => errorTaskTaken,
+    'TASK_CHANGED' ||
+    'TRY_AGAIN' ||
+    'ALREADY_DECIDED' ||
+    'ALREADY_APPROVED' => errorChanged,
+    'ALREADY_REPORTED' => errorAlreadyReported,
+    'TIME_IN_PAST' => timeInPast,
+    'NETWORK' => errorNetwork,
+    _ => errorGeneric,
   };
 }
 
@@ -74,7 +113,6 @@ Color categoryColor(TaskCategory category) => switch (category) {
 
 Color statusColor(TaskStatus status) => switch (status) {
   TaskStatus.offered => const Color(0xFFB45309),
-  TaskStatus.declined => const Color(0xFFB91C1C),
   TaskStatus.accepted => const Color(0xFF1D4ED8),
   TaskStatus.inProgress => const Color(0xFF7E22CE),
   TaskStatus.awaitingConfirmation => const Color(0xFF0F766E),

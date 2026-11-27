@@ -22,6 +22,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabWork => 'Work';
 
   @override
+  String get tabSettings => 'Settings';
+
+  @override
   String get homeHeading => 'What do you need done?';
 
   @override
@@ -32,11 +35,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No requests yet. Pick a category above to create one.';
 
   @override
-  String get newOffers => 'New offers';
+  String get newOffers => 'Open tasks';
 
   @override
-  String get noOffers =>
-      'No offers right now. Requests sent from the Get help tab appear here.';
+  String get noOffers => 'No open tasks right now. New ones appear here.';
 
   @override
   String get myJobs => 'My jobs';
@@ -142,13 +144,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payAndSend => 'Pay and send request';
 
   @override
-  String get requestSent => 'Request sent to a tasker';
+  String get requestSent => 'Request sent';
 
   @override
-  String get statusOffered => 'Offer sent';
-
-  @override
-  String get statusDeclined => 'Declined';
+  String get statusOffered => 'Open';
 
   @override
   String get statusAccepted => 'Accepted';
@@ -202,9 +201,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waitingForTasker => 'Waiting for a tasker to accept.';
 
   @override
-  String get sendToAnother => 'Send to another tasker';
-
-  @override
   String get taskerAccepted => 'A tasker accepted your request.';
 
   @override
@@ -215,4 +211,252 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskCompleted => 'This task is complete.';
+
+  @override
+  String get taskGone => 'This task is no longer available.';
+
+  @override
+  String get reportProblem => 'Report a problem';
+
+  @override
+  String get reportReason => 'What happened?';
+
+  @override
+  String get reportSent => 'Report sent to the admins';
+
+  @override
+  String get alreadyReportedNote =>
+      'You reported this task. An admin will review it.';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get logIn => 'Log in';
+
+  @override
+  String get logOut => 'Log out';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String get fullName => 'Full name';
+
+  @override
+  String get phoneNumber => 'Mobile number';
+
+  @override
+  String get invalidPhone =>
+      'Enter a Jordanian mobile number, such as 0791234567';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get confirmPassword => 'Repeat new password';
+
+  @override
+  String get passwordsDontMatch => 'The passwords do not match';
+
+  @override
+  String get shortPassword => 'Use at least 8 characters';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get sendCode => 'Send code';
+
+  @override
+  String get verificationCode => 'Verification code';
+
+  @override
+  String get demoCode => 'Prototype: the code is 123456.';
+
+  @override
+  String get changeDetails => 'Change details';
+
+  @override
+  String get connecting =>
+      'Connecting… The server can take a minute to wake up.';
+
+  @override
+  String get cantConnect => 'Cannot reach the server.';
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get offline => 'No connection. Trying again…';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get editName => 'Edit name';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get passwordChanged => 'Password changed';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountWarning =>
+      'This permanently erases your name, number and password. It cannot be undone. Open requests are removed.';
+
+  @override
+  String get becomeTasker => 'Become a tasker';
+
+  @override
+  String get becomeTaskerText =>
+      'Earn money by completing errands. Apply, and an admin will call you before approving.';
+
+  @override
+  String get applyAgain => 'Apply again';
+
+  @override
+  String get applicationPending =>
+      'Your application is under review. An admin will call you.';
+
+  @override
+  String get applicationRejected => 'Your application was not approved.';
+
+  @override
+  String get contactPhone => 'Number to call you on';
+
+  @override
+  String get availableDays => 'Days you can work';
+
+  @override
+  String get fromTime => 'From';
+
+  @override
+  String get toTime => 'To';
+
+  @override
+  String get taskTypes => 'Tasks you are willing to do';
+
+  @override
+  String get areas => 'Areas you can cover';
+
+  @override
+  String get areasHint => 'Abdoun, Sweifieh…';
+
+  @override
+  String get selectAtLeastOne => 'Choose at least one day and one task type';
+
+  @override
+  String get submitApplication => 'Send application';
+
+  @override
+  String get applicationSent => 'Application sent';
+
+  @override
+  String get daySat => 'Sat';
+
+  @override
+  String get daySun => 'Sun';
+
+  @override
+  String get dayMon => 'Mon';
+
+  @override
+  String get dayTue => 'Tue';
+
+  @override
+  String get dayWed => 'Wed';
+
+  @override
+  String get dayThu => 'Thu';
+
+  @override
+  String get dayFri => 'Fri';
+
+  @override
+  String get tabApplicants => 'Applicants';
+
+  @override
+  String get tabReports => 'Reports';
+
+  @override
+  String get noApplicants => 'No applications waiting.';
+
+  @override
+  String get noReports => 'No open reports.';
+
+  @override
+  String get approve => 'Approve';
+
+  @override
+  String get reject => 'Reject';
+
+  @override
+  String get resolve => 'Resolve';
+
+  @override
+  String get reporter => 'Reported by';
+
+  @override
+  String get reportedPerson => 'Against';
+
+  @override
+  String get deletedUser => 'Deleted account';
+
+  @override
+  String get partnerNoInterface =>
+      'The partner interface is not available yet.';
+
+  @override
+  String get errorWrongOtp => 'That code is not correct';
+
+  @override
+  String get errorPhoneTaken => 'That number already has an account';
+
+  @override
+  String get errorWrongLogin => 'Wrong number or password';
+
+  @override
+  String get errorSignedOut => 'Please log in again';
+
+  @override
+  String get errorWrongPassword => 'Wrong password';
+
+  @override
+  String get errorActiveTasks => 'Finish your active tasks first';
+
+  @override
+  String get errorNotAllowed => 'You are not allowed to do that';
+
+  @override
+  String get errorTaskTaken => 'Someone else already took this task';
+
+  @override
+  String get errorChanged =>
+      'This changed in the meantime. Please check and try again.';
+
+  @override
+  String get errorAlreadyReported => 'You already reported this task';
+
+  @override
+  String get errorNetwork => 'No connection to the server';
+
+  @override
+  String get errorGeneric => 'Something went wrong. Please try again.';
 }

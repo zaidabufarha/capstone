@@ -1,123 +1,186 @@
-import 'package:capstone/data/in_memory_task_repository.dart';
+import 'package:capstone/domain/phone.dart';
 import 'package:capstone/domain/task_request.dart';
+import 'package:capstone/domain/user.dart';
 import 'package:capstone/presentation/app.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fakes.dart';
 
 void main() {
-  test('task rules reject bad input and illegal moves', () {
-    final now = DateTime(2026);
-    expect(
-      () => TaskRequest.create(
-        id: '1',
-        category: TaskCategory.findItem,
-        details: {TaskField.item: '  '},
-        now: now,
-      ),
-      throwsArgumentError,
-    );
-
-    final task = TaskRequest.create(
-      id: '1',
-      category: TaskCategory.findItem,
-      details: {
-        TaskField.place: 'Mall',
-        TaskField.item: 'Charger',
-        TaskField.ifUnavailable: 'Call me',
-      },
-      now: now,
-    );
-    expect(task.price, TaskCategory.findItem.basePrice);
-    expect(() => task.moveTo(TaskStatus.completed, now), throwsStateError);
-
-    final working = task
-        .moveTo(TaskStatus.accepted, now)
-        .moveTo(TaskStatus.inProgress, now);
-    expect(
-      working.canMoveTo(TaskStatus.awaitingConfirmation, note: ' '),
-      isFalse,
-    );
-    expect(working.canAddUpdate(' '), isFalse);
-    expect(() => task.addUpdate('Early', now), throwsStateError);
-    expect(working.addUpdate('On my way', now).status, TaskStatus.inProgress);
+  test('Jordanian mobile numbers', () {
+    for (final valid in ['0791234567', '+962 79 123 4567', '٠٧٩١٢٣٤٥٦٧']) {
+      expect(normalizeJordanPhone(valid), '+962791234567', reason: valid);
+    }
+    for (final invalid in ['0761234567', '079123456', '061234567', '']) {
+      expect(normalizeJordanPhone(invalid), isNull, reason: invalid);
+    }
   });
 
-  testWidgets('request, decline, resend, accept, finish, confirm', (
-    tester,
-  ) async {
+  Future<void> start(
+    WidgetTester tester, {
+    required FakeAuth auth,
+    FakeTasks? tasks,
+    FakeAdmin? admin,
+  }) async {
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      App(
+        auth: auth,
+        tasks: tasks ?? FakeTasks(),
+        admin: admin ?? FakeAdmin(),
+        language: 'en',
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
 
-    await tester.pumpWidget(App(repository: InMemoryTaskRepository()));
+  /// Removes the app so the 5-second polling timer is cancelled.
+  Future<void> stop(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  }
 
-    Future<void> tap(String text) async {
-      final finder = find.text(text).last;
-      await tester.ensureVisible(finder);
-      await tester.pumpAndSettle();
-      await tester.tap(finder);
-      await tester.pumpAndSettle();
-    }
+  Future<void> tap(WidgetTester tester, String text) async {
+    // Prefer a button: a screen title can carry the same words.
+    final button = find.ancestor(
+      of: find.text(text),
+      matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+    );
+    final finder = button.evaluate().isEmpty
+        ? find.text(text).last
+        : button.last;
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
 
-    await tap('Find an item');
-    await tap('Review request');
-    expect(find.text('This field is required'), findsNWidgets(3));
+  Finder field(String label) => find.widgetWithText(TextFormField, label);
 
-    for (final field in [
+  testWidgets('sign up, request a task, apply, log out', (tester) async {
+    final auth = FakeAuth();
+    final tasks = FakeTasks();
+    await start(tester, auth: auth, tasks: tasks);
+
+    await tap(tester, 'Create account');
+    await tester.enterText(field('Full name'), 'Sara');
+    await tester.enterText(field('Mobile number'), '0612345');
+    await tester.enterText(field('Password'), 'short');
+    await tap(tester, 'Send code');
+    expect(find.textContaining('Enter a Jordanian'), findsOneWidget);
+    expect(find.text('Use at least 8 characters'), findsOneWidget);
+    await tester.enterText(field('Mobile number'), '0791234567');
+    await tester.enterText(field('Password'), 'password123');
+    await tap(tester, 'Send code');
+    await tester.enterText(field('Verification code'), '000000');
+    await tap(tester, 'Create account');
+    expect(find.text('That code is not correct'), findsOneWidget);
+    await tester.enterText(field('Verification code'), '123456');
+    await tap(tester, 'Create account');
+    expect(auth.user!.phone, '+962791234567');
+    expect(find.text('What do you need done?'), findsOneWidget);
+
+    await tap(tester, 'Find an item');
+    for (final key in [
       TaskField.place,
       TaskField.item,
       TaskField.ifUnavailable,
     ]) {
-      await tester.enterText(find.byKey(ValueKey(field)), field.name);
+      await tester.enterText(find.byKey(ValueKey(key)), key.name);
     }
-    await tap('Review request');
-    expect(find.text('JOD 4'), findsOneWidget);
-    await tap('Pay and send request');
+    await tap(tester, 'Review request');
+    // A failed send keeps the review screen open.
+    tasks.failWith = 'NETWORK';
+    await tap(tester, 'Pay and send request');
+    expect(find.text('Review and pay'), findsOneWidget);
+    expect(tasks.created, isEmpty);
+    await tap(tester, 'Pay and send request');
+    expect(tasks.created, [TaskCategory.findItem]);
+    expect(find.text('What do you need done?'), findsOneWidget);
 
-    await tap('Work');
-    await tap('Find an item');
-    await tap('Decline');
+    await tap(tester, 'Work');
+    await tap(tester, 'Become a tasker');
+    await tap(tester, 'Sun');
+    await tap(tester, 'Repair drop-off');
+    await tester.enterText(field('Areas you can cover'), 'Abdoun');
+    await tap(tester, 'Send application');
+    expect(find.textContaining('under review'), findsOneWidget);
 
-    await tap('Get help');
-    // The first match is the category, the last is the request card.
-    await tester.scrollUntilVisible(find.text('Declined'), 200);
-    await tap('Declined');
-    await tap('Send to another tasker');
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-
-    await tap('Work');
-    await tap('Find an item');
-    await tap('Accept');
-    await tap('Start task');
-    await tap('Mark as done');
-    expect(find.text('This field is required'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField), 'Waiting at the shop');
-    await tap('Send update');
-    // Only the timeline shows it now: the box was cleared.
-    expect(find.text('Waiting at the shop'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField), 'Receipt 17');
-    await tap('Mark as done');
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-
-    await tap('Get help');
-    await tester.scrollUntilVisible(find.text('Awaiting confirmation'), 200);
-    await tap('Awaiting confirmation');
-    expect(find.text('Receipt 17'), findsOneWidget);
-    expect(find.text('Waiting at the shop'), findsOneWidget);
-    await tap('Confirm completion');
-    expect(find.text('This task is complete.'), findsOneWidget);
-
-    // Arabic switches the whole app to right-to-left.
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tap('العربية');
-    expect(find.text('مشاوير'), findsOneWidget);
+    await tap(tester, 'Settings');
+    await tap(tester, 'العربية');
     expect(
-      Directionality.of(tester.element(find.text('مشاوير'))),
+      Directionality.of(tester.element(find.text('تغيير كلمة المرور'))),
       TextDirection.rtl,
     );
+    await tap(tester, 'تسجيل الخروج');
+    expect(auth.loggedOut, isTrue);
+    expect(find.text('إنشاء حساب'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await stop(tester);
+  });
+
+  testWidgets('tasker accepts, sends an update and finishes', (tester) async {
+    final auth = FakeAuth(
+      const User(
+        id: '1',
+        name: 'Sara',
+        phone: '+962791234567',
+        taskerStatus: TaskerStatus.approved,
+      ),
+    );
+    final tasks = FakeTasks();
+    await start(tester, auth: auth, tasks: tasks);
+
+    await tap(tester, 'Work');
+    await tap(tester, 'Find an item');
+    await tap(tester, 'Accept');
+    await tap(tester, 'Start task');
+
+    await tester.enterText(find.byType(TextFormField), 'At the shop');
+    tasks.failWith = 'NETWORK';
+    await tap(tester, 'Send update');
+    // Not sent, so the text stays.
+    expect(find.text('At the shop'), findsOneWidget);
+    expect(tasks.updates, isEmpty);
+    await tap(tester, 'Send update');
+    expect(tasks.updates, ['At the shop']);
+    expect(find.text('Update sent'), findsWidgets);
+
+    await tester.enterText(find.byType(TextFormField), 'Receipt 17');
+    await tap(tester, 'Mark as done');
+    expect(find.text('Waiting for the customer to confirm.'), findsOneWidget);
+
+    // The server rejecting the session returns to login, closing this screen.
+    auth.expired.add(null);
+    await tester.pumpAndSettle();
+    expect(find.text('Log in'), findsOneWidget);
+    await stop(tester);
+  });
+
+  testWidgets('admin approves an applicant', (tester) async {
+    final admin = FakeAdmin();
+    await start(
+      tester,
+      auth: FakeAuth(
+        const User(
+          id: '9',
+          name: 'Admin',
+          phone: '+962790000000',
+          role: Role.admin,
+        ),
+      ),
+      admin: admin,
+    );
+
+    expect(find.text('Omar'), findsOneWidget);
+    await tap(tester, 'Approve');
+    expect(find.text('No applications waiting.'), findsOneWidget);
+    await tap(tester, 'Reports');
+    expect(find.text('No open reports.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await stop(tester);
   });
 }

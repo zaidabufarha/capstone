@@ -1,37 +1,68 @@
 # Mashawir (prototype)
 
-Flutter prototype of an app for delegating everyday errands in Amman. The name is a placeholder.
-
-## Run
-
-Pick a device at the bottom right of VS Code and press **F5**, or:
-
-```
-flutter run
-```
-
-Test with `flutter test`, check with `flutter analyze`.
-
-## Try the flow
-
-1. **Get help**: pick a category, fill in the form, review the price, pay (fake).
-2. **Work**: open the offer, read it, accept or decline.
-3. Still in **Work**: start the task, then mark it done with a result note.
-4. **Get help**: open the request and confirm completion.
-
-The language button switches between English and Arabic.
+Mobile app for delegating everyday errands in Amman: a Flutter app and an Express + Prisma + PostgreSQL server. The name is a placeholder.
 
 ## Structure
 
 ```
-lib/domain         task entity, status rules, repository interface (plain Dart)
-lib/data           in-memory repository
+lib/domain         entities and repository interfaces (plain Dart)
+lib/data           HTTP implementations of the repositories, secure storage
 lib/presentation   Bloc, screens, widgets
 lib/l10n           English and Arabic text (edit the .arb files)
+backend/           API server (TypeScript, run directly by Node 24+)
+render.yaml        hosting setup for Render
 ```
 
-`data` and `presentation` depend on `domain`; `main.dart` connects them. A Node.js backend would be a new `TaskRepository` in `data`.
+`data` and `presentation` depend on `domain`; `lib/main.dart` connects them.
 
-## Not in the prototype
+## Server
 
-Login and OTP, real matching (declining only lets you resend to the same demo tasker), payment and deposits, chat, maps and live location, ratings and reports, admin and partner interfaces. Data resets on restart.
+```
+cd backend
+npm install
+copy .env.example .env      # then fill it in
+npm run build               # creates the database client and tables
+npm run dev                 # http://localhost:3000
+npm test                    # uses a temporary local PostgreSQL, never your database
+npm run typecheck
+```
+
+After changing `prisma/schema.prisma`, create a migration with `npx prisma migrate dev --name what-changed` against a development database.
+
+### Hosting
+
+1. Aiven: create a free PostgreSQL service in Europe. Copy its Service URI and CA certificate.
+2. Render: New > Blueprint > this repository. Enter `DATABASE_URL`, `ADMIN_PHONE`, `ADMIN_PASSWORD` and `DATABASE_CA`.
+3. Check `https://<your-service>.onrender.com/health`.
+
+The free service sleeps after 15 idle minutes and takes about a minute to wake.
+
+## App
+
+Point the app at a server with `API_URL`:
+
+```
+flutter run --release --dart-define=API_URL=https://<your-service>.onrender.com
+```
+
+Against a server on this PC, with the phone on USB (debug builds only, as it is plain HTTP):
+
+```
+adb reverse tcp:3000 tcp:3000
+flutter run
+```
+
+Check with `flutter analyze` and `flutter test`.
+
+## Try the flow
+
+1. Create two accounts. The verification code is always `123456`.
+2. Account A: **Work** > **Become a tasker**.
+3. Log in as the admin: approve account A.
+4. Account B: create a request under **Get help**.
+5. Account A: accept it under **Work**, start it, send updates, mark it done.
+6. Account B: confirm completion. Either side can report a problem.
+
+## Not built yet
+
+Real SMS codes, password reset, login rate limiting, changing phone number, ID upload, payments and deposits, chat, maps, notifications, ratings, partner interface, creating more admins.

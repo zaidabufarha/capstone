@@ -1,3 +1,7 @@
+# Secrets and downloaded packages, anywhere in the project
+.env
+node_modules/
+
 # Miscellaneous
 *.class
 *.log

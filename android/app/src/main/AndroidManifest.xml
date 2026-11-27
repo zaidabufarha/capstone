@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- No backups: the encrypted login token cannot be restored on another phone. -->
     <application
+        android:allowBackup="false"
         android:label="Mashawir"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/task_request.dart';
 import '../bloc/task_bloc.dart';
@@ -19,9 +20,18 @@ class TaskDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final task = context.select<TaskBloc, TaskRequest>(
-      (bloc) => bloc.state.firstWhere((t) => t.id == taskId),
-    );
+    final board = context.watch<TaskBloc>().state.board;
+    final task = (asTasker ? [...board.jobs, ...board.offers] : board.requests)
+        .where((t) => t.id == taskId)
+        .firstOrNull;
+
+    // For example, another tasker accepted it while we were reading.
+    if (task == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: EmptyHint(Icons.search_off, l10n.taskGone)),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.taskTitle(task))),
@@ -58,6 +68,17 @@ class TaskDetailScreen extends StatelessWidget {
               ),
             SectionTitle(l10n.progress),
             _Timeline(task.history),
+            if (task.reported)
+              Text(l10n.alreadyReportedNote, textAlign: TextAlign.center)
+            else if (task.hasTasker)
+              TextButton.icon(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => _ReportDialog(task.id),
+                ),
+                icon: const Icon(Icons.flag_outlined),
+                label: Text(l10n.reportProblem),
+              ),
           ],
         ),
       ),
@@ -112,10 +133,12 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    void move(TaskStatus to, {String? note}) =>
-        context.read<TaskBloc>().add(TaskMoved(task.id, to, note: note));
-    Widget button(String label, TaskStatus to) =>
-        FilledButton(onPressed: () => move(to), child: Text(label));
+    final busy = context.select<TaskBloc, bool>((bloc) => bloc.state.busy);
+    VoidCallback? act(TaskAction action) => busy
+        ? null
+        : () => context.read<TaskBloc>().add(TaskActed(task.id, action));
+    Widget button(String label, TaskAction action) =>
+        FilledButton(onPressed: act(action), child: Text(label));
     Widget message(String text) => Text(text, textAlign: TextAlign.center);
 
     if (asTasker) {
@@ -125,36 +148,32 @@ class _Actions extends StatelessWidget {
           children: [
             Expanded(
               child: OutlinedButton(
-                onPressed: () {
-                  move(TaskStatus.declined);
-                  Navigator.of(context).pop();
-                },
+                onPressed: busy
+                    ? null
+                    : () {
+                        act(TaskAction.decline)!();
+                        Navigator.of(context).pop();
+                      },
                 child: Text(l10n.decline),
               ),
             ),
-            Expanded(child: button(l10n.accept, TaskStatus.accepted)),
+            Expanded(child: button(l10n.accept, TaskAction.accept)),
           ],
         ),
-        TaskStatus.accepted => button(l10n.startTask, TaskStatus.inProgress),
-        TaskStatus.inProgress => _ProgressForm(
-          onUpdate: (text) =>
-              context.read<TaskBloc>().add(TaskUpdateSent(task.id, text)),
-          onDone: (note) => move(TaskStatus.awaitingConfirmation, note: note),
-        ),
+        TaskStatus.accepted => button(l10n.startTask, TaskAction.start),
+        TaskStatus.inProgress => _ProgressForm(task.id),
         TaskStatus.awaitingConfirmation => message(l10n.waitingForCustomer),
         TaskStatus.completed => message(l10n.taskCompleted),
-        TaskStatus.declined => message(l10n.statusDeclined),
       };
     }
 
     return switch (task.status) {
       TaskStatus.offered => message(l10n.waitingForTasker),
-      TaskStatus.declined => button(l10n.sendToAnother, TaskStatus.offered),
       TaskStatus.accepted => message(l10n.taskerAccepted),
       TaskStatus.inProgress => message(l10n.taskerWorking),
       TaskStatus.awaitingConfirmation => button(
         l10n.confirmCompletion,
-        TaskStatus.completed,
+        TaskAction.confirm,
       ),
       TaskStatus.completed => message(l10n.taskCompleted),
     };
@@ -163,10 +182,9 @@ class _Actions extends StatelessWidget {
 
 /// One text box, sent either as a progress update or as the final result.
 class _ProgressForm extends StatefulWidget {
-  const _ProgressForm({required this.onUpdate, required this.onDone});
+  const _ProgressForm(this.taskId);
 
-  final ValueChanged<String> onUpdate;
-  final ValueChanged<String> onDone;
+  final String taskId;
 
   @override
   State<_ProgressForm> createState() => _ProgressFormState();
@@ -175,6 +193,7 @@ class _ProgressForm extends StatefulWidget {
 class _ProgressFormState extends State<_ProgressForm> {
   final _formKey = GlobalKey<FormState>();
   final _note = TextEditingController();
+  var _sendingUpdate = false;
 
   @override
   void dispose() {
@@ -182,54 +201,133 @@ class _ProgressFormState extends State<_ProgressForm> {
     super.dispose();
   }
 
+  void _send(TaskAction action) {
+    if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    _sendingUpdate = action == TaskAction.sendUpdate;
+    context.read<TaskBloc>().add(
+      TaskActed(widget.taskId, action, text: _note.text.trim()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Form(
-      key: _formKey,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
-        children: [
-          TextFormField(
-            controller: _note,
-            minLines: 2,
-            maxLines: 4,
-            decoration: InputDecoration(
-              labelText: l10n.updateOrResult,
-              hintText: l10n.resultNoteHint,
+    final busy = context.select<TaskBloc, bool>((bloc) => bloc.state.busy);
+    return BlocListener<TaskBloc, TaskState>(
+      listenWhen: (before, after) =>
+          _sendingUpdate && before.busy && !after.busy,
+      listener: (context, state) {
+        _sendingUpdate = false;
+        // Keep the text if it did not reach the server.
+        if (state.error != null) return;
+        _note.clear();
+        context.showMessage(l10n.updateSent);
+      },
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            TextFormField(
+              controller: _note,
+              minLines: 2,
+              maxLines: 4,
+              inputFormatters: [LengthLimitingTextInputFormatter(1000)],
+              decoration: InputDecoration(
+                labelText: l10n.updateOrResult,
+                hintText: l10n.resultNoteHint,
+              ),
+              validator: (value) =>
+                  (value?.trim().isEmpty ?? true) ? l10n.requiredField : null,
             ),
-            validator: (value) =>
-                (value?.trim().isEmpty ?? true) ? l10n.requiredField : null,
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: busy ? null : () => _send(TaskAction.sendUpdate),
+                    child: Text(l10n.sendUpdate),
+                  ),
+                ),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: busy ? null : () => _send(TaskAction.finish),
+                    child: Text(l10n.markDone),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReportDialog extends StatefulWidget {
+  const _ReportDialog(this.taskId);
+
+  final String taskId;
+
+  @override
+  State<_ReportDialog> createState() => _ReportDialogState();
+}
+
+class _ReportDialogState extends State<_ReportDialog> {
+  final _reason = TextEditingController();
+  var _sending = false;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final busy = context.select<TaskBloc, bool>((bloc) => bloc.state.busy);
+    return BlocListener<TaskBloc, TaskState>(
+      listenWhen: (before, after) => _sending && before.busy && !after.busy,
+      listener: (context, state) {
+        _sending = false;
+        if (state.error != null) return;
+        context.showMessage(l10n.reportSent);
+        Navigator.of(context).pop();
+      },
+      child: AlertDialog(
+        title: Text(l10n.reportProblem),
+        content: TextField(
+          controller: _reason,
+          autofocus: true,
+          minLines: 3,
+          maxLines: 5,
+          maxLength: 1000,
+          decoration: InputDecoration(labelText: l10n.reportReason),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.cancel),
           ),
-          Row(
-            spacing: 12,
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () {
-                    if (!_formKey.currentState!.validate()) return;
-                    widget.onUpdate(_note.text);
-                    _note.clear();
-                    FocusScope.of(context).unfocus();
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(l10n.updateSent)));
-                  },
-                  child: Text(l10n.sendUpdate),
-                ),
-              ),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () {
-                    if (_formKey.currentState!.validate()) {
-                      widget.onDone(_note.text);
+          TextButton(
+            onPressed: busy
+                ? null
+                : () {
+                    final text = _reason.text.trim();
+                    if (text.isEmpty) {
+                      context.showMessage(l10n.requiredField);
+                      return;
                     }
+                    _sending = true;
+                    context.read<TaskBloc>().add(
+                      TaskActed(widget.taskId, TaskAction.report, text: text),
+                    );
                   },
-                  child: Text(l10n.markDone),
-                ),
-              ),
-            ],
+            child: Text(l10n.send),
           ),
         ],
       ),

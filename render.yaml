@@ -1,0 +1,24 @@
+# Render "Blueprint": New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: mashawir-api
+    runtime: node
+    plan: free
+    # Closest region to Jordan; create the Aiven database in Europe too.
+    region: frankfurt
+    rootDir: backend
+    buildCommand: npm ci --omit=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      # Entered by hand in the Render dashboard; see backend/.env.example.
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_PHONE
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATABASE_CA
+        sync: false

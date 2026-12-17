@@ -172,8 +172,12 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                     final query = typed.text.trim().toLowerCase();
                     return [
                       for (final shop in _shops ?? <Business>[])
-                        if ([shop.name, shop.nameAr, shop.branch, shop.branchAr]
-                            .any((s) => s.toLowerCase().contains(query)))
+                        if ([
+                          shop.name,
+                          shop.nameAr,
+                          shop.branch,
+                          shop.branchAr,
+                        ].any((s) => s.toLowerCase().contains(query)))
                           shop,
                     ];
                   },
@@ -205,13 +209,11 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                   child: ListTile(
                     leading: const Icon(Icons.home_outlined),
                     title: Text(l10n.pickupLocation),
-                    subtitle: Text(
-                      switch (_pickup) {
-                        null => l10n.choosePickup,
-                        (address: '', point: _) => l10n.pinSet,
-                        (:final address, point: _) => address,
-                      },
-                    ),
+                    subtitle: Text(switch (_pickup) {
+                      null => l10n.choosePickup,
+                      (address: '', point: _) => l10n.pinSet,
+                      (:final address, point: _) => address,
+                    }),
                     trailing: const Icon(Icons.map_outlined),
                     onTap: _pickPickup,
                   ),

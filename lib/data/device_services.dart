@@ -85,7 +85,14 @@ class FirebasePush implements PushNotifications {
   }
 
   @override
-  Stream<void> get received => FirebaseMessaging.onMessage;
+  Stream<PushMessage> get received => FirebaseMessaging.onMessage.map(
+    (m) => (
+      kind: m.data['kind'] as String? ?? '',
+      title: m.notification?.title ?? '',
+      body: m.notification?.body ?? '',
+      taskId: m.data['taskId'] as String?,
+    ),
+  );
 }
 
 /// Shrinks photos on the phone; the server takes up to 2 MB.

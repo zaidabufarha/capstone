@@ -73,6 +73,7 @@ class TaskDetailScreen extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => ChatScreen(
+                        taskId: task.id,
                         title: l10n.chat,
                         load: () => tasks.messages(task.id),
                         image: tasks.image,
@@ -100,7 +101,13 @@ class TaskDetailScreen extends StatelessWidget {
               business: task.business,
               pickup: task.pickup,
               tasker: task.taskerLocation?.point,
+              directions: asTasker,
             ),
+            if (task.taskerLocation case (:final at, point: _) when !asTasker)
+              Text(
+                l10n.taskerSeenAt(context.formatDateTime(at)),
+                textAlign: TextAlign.center,
+              ),
             if (task.tripKm case final km?)
               Text(l10n.roundTrip(l10n.km(km)), textAlign: TextAlign.center),
             if (task.resultNote case final note?) ResultNoteCard(note),
@@ -306,12 +313,16 @@ class _RatingCard extends StatefulWidget {
 class _RatingCardState extends State<_RatingCard> {
   var _skipped = false;
 
+  /// Picked but not sent yet.
+  int? _picked;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final given = widget.task.myRating;
     if (_skipped && given == null) return const SizedBox.shrink();
     final busy = context.select<TaskBloc, bool>((bloc) => bloc.state.busy);
+    final shown = given ?? _picked ?? 0;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -319,31 +330,50 @@ class _RatingCardState extends State<_RatingCard> {
           spacing: 4,
           children: [
             Text(given == null ? l10n.rateTitle : l10n.youRated),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var stars = 1; stars <= 5; stars++)
-                  IconButton(
-                    tooltip: l10n.stars(stars),
-                    onPressed: given != null || busy
-                        ? null
-                        : () => context.read<TaskBloc>().add(
-                            TaskRated(widget.task.id, stars),
-                          ),
-                    icon: Icon(
-                      stars <= (given ?? 0)
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
-                      size: 36,
-                      color: const Color(0xFFF59E0B),
+            // Five on the right in Arabic too, as people expect.
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var stars = 1; stars <= 5; stars++)
+                    IconButton(
+                      tooltip: l10n.stars(stars),
+                      onPressed: given != null
+                          ? null
+                          : () => setState(() => _picked = stars),
+                      icon: Icon(
+                        stars <= shown
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        size: 36,
+                        color: const Color(0xFFF59E0B),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             if (given == null)
-              TextButton(
-                onPressed: () => setState(() => _skipped = true),
-                child: Text(l10n.skip),
+              Row(
+                spacing: 12,
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => setState(() => _skipped = true),
+                      child: Text(l10n.skip),
+                    ),
+                  ),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _picked == null || busy
+                          ? null
+                          : () => context.read<TaskBloc>().add(
+                              TaskRated(widget.task.id, _picked!),
+                            ),
+                      child: Text(l10n.submitRating),
+                    ),
+                  ),
+                ],
               ),
           ],
         ),

@@ -22,6 +22,7 @@ void main() {
     required FakeAuth auth,
     FakeTasks? tasks,
     FakeAdmin? admin,
+    FakePush? push,
   }) async {
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1;
@@ -33,6 +34,7 @@ void main() {
         admin: admin ?? FakeAdmin(),
         language: 'en',
         pickPhoto: ({required camera}) async => pixel,
+        push: push,
       ),
     );
     await tester.pumpAndSettle();
@@ -61,7 +63,7 @@ void main() {
 
   /// Lets a snack bar time out, so it no longer covers bottom buttons.
   Future<void> waitOutMessage(WidgetTester tester) async {
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 7));
     await tester.pumpAndSettle();
   }
 
@@ -369,7 +371,11 @@ void main() {
     await tap(tester, 'Carrefour, City Mall');
     await tester.tap(find.byTooltip('4 stars'));
     await tester.pumpAndSettle();
-    expect(tasks.stars, 4);
+    // Nothing is sent until submitted, so a mis-tap can be fixed.
+    expect(tasks.stars, isNull);
+    await tester.tap(find.byTooltip('5 stars'));
+    await tap(tester, 'Submit');
+    expect(tasks.stars, 5);
     expect(find.text('Your rating'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await stop(tester);
@@ -383,6 +389,32 @@ void main() {
     expect(find.text('Hi'), findsOneWidget);
     expect(find.text('Customer'), findsOneWidget);
     expect(find.text('This chat is closed.'), findsOneWidget);
+    await stop(tester);
+  });
+
+  testWidgets('pushes show in the app, except for the open chat', (
+    tester,
+  ) async {
+    final push = FakePush();
+    final tasks = FakeTasks()..offer = TaskStatus.accepted;
+    await start(tester, auth: FakeAuth(tasker), tasks: tasks, push: push);
+    const message = (
+      kind: 'message',
+      title: 'New message',
+      body: 'Where are you?',
+      taskId: 't1',
+    );
+    push.arrive.add(message);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Where are you?'), findsOneWidget);
+    await waitOutMessage(tester);
+
+    await tap(tester, 'Work');
+    await tap(tester, 'Find an item');
+    await tap(tester, 'Chat');
+    push.arrive.add(message);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Where are you?'), findsNothing);
     await stop(tester);
   });
 }

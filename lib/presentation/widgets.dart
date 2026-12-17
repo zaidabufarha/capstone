@@ -88,10 +88,7 @@ class TaskCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    context.l10n.money(task.price),
-                    style: theme.titleSmall,
-                  ),
+                  Text(context.l10n.money(task.price), style: theme.titleSmall),
                   if (task.distanceKm case final km?)
                     Text(context.l10n.km(km), style: theme.bodySmall),
                 ],
@@ -123,8 +120,7 @@ class DetailsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final rows = [
-      if (business != null)
-        (l10n.fieldPlace, l10n.placeOf(business, details)),
+      if (business != null) (l10n.fieldPlace, l10n.placeOf(business, details)),
       for (final field in category.fields)
         if (details[field] case final value?) (l10n.fieldLabel(field), value),
       (l10n.preferredTime, context.formatPreferredTime(preferredTime)),
@@ -185,10 +181,7 @@ class Timeline extends StatelessWidget {
         for (final entry in history)
           ListTile(
             dense: true,
-            leading: Icon(
-              Icons.check_circle,
-              color: statusColor(entry.status),
-            ),
+            leading: Icon(Icons.check_circle, color: statusColor(entry.status)),
             title: Text(context.l10n.statusLabel(entry.status)),
             subtitle: Text(context.formatDateTime(entry.at)),
           ),

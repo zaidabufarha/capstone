@@ -6,6 +6,7 @@ import 'package:capstone/domain/admin_repository.dart';
 import 'package:capstone/domain/admin_task.dart';
 import 'package:capstone/domain/auth_repository.dart';
 import 'package:capstone/domain/chat.dart';
+import 'package:capstone/domain/device.dart';
 import 'package:capstone/domain/failure.dart';
 import 'package:capstone/domain/place.dart';
 import 'package:capstone/domain/rating.dart';
@@ -334,4 +335,18 @@ class FakeAdmin implements AdminRepository {
 
   @override
   Future<Uint8List> image(String imageId) async => pixel;
+}
+
+class FakePush implements PushNotifications {
+  final arrive = StreamController<PushMessage>.broadcast();
+
+  @override
+  Future<void> start(void Function(String address) onAddress) async =>
+      onAddress('fid');
+
+  @override
+  Stream<String> get opened => const Stream.empty();
+
+  @override
+  Stream<PushMessage> get received => arrive.stream;
 }

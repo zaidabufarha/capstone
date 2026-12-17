@@ -693,4 +693,19 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get locationNeeded =>
+      'Allow location access in your phone settings to use this';
+
+  @override
+  String taskerSeenAt(String time) {
+    return 'Tasker location updated $time';
+  }
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get submitRating => 'Submit';
 }

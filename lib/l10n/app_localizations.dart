@@ -1387,6 +1387,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 star} other{{count} stars}}'**
   String stars(num count);
+
+  /// No description provided for @locationNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location access in your phone settings to use this'**
+  String get locationNeeded;
+
+  /// No description provided for @taskerSeenAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasker location updated {time}'**
+  String taskerSeenAt(String time);
+
+  /// No description provided for @open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get open;
+
+  /// No description provided for @submitRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get submitRating;
 }
 
 class _AppLocalizationsDelegate

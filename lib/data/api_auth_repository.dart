@@ -124,9 +124,6 @@ class ApiAuthRepository implements AuthRepository {
       _api.send('PUT', '/me/location', pointJson(point));
 
   @override
-  Future<void> registerDevice(String address, String language) => _api.send(
-    'PUT',
-    '/me/device',
-    {'token': address, 'language': language},
-  );
+  Future<void> registerDevice(String address, String language) =>
+      _api.send('PUT', '/me/device', {'token': address, 'language': language});
 }

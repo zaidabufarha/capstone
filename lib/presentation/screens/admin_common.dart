@@ -136,7 +136,10 @@ class AdminTaskSection extends StatelessWidget {
                     title: l10n.chat,
                     load: () => admin.messages(task.id),
                     image: admin.image,
-                    senders: (mine: l10n.customerLabel, other: l10n.taskerLabel),
+                    senders: (
+                      mine: l10n.customerLabel,
+                      other: l10n.taskerLabel,
+                    ),
                   ),
                 ),
               );

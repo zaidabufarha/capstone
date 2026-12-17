@@ -18,7 +18,11 @@ class ChatScreen extends StatefulWidget {
     required this.image,
     this.send,
     this.senders,
+    this.taskId,
   });
+
+  /// The task whose chat is on screen, so its messages don't pop up on top.
+  static String? showing;
 
   final String title;
   final Future<List<ChatMessage>> Function() load;
@@ -27,6 +31,7 @@ class ChatScreen extends StatefulWidget {
 
   /// Names for both sides, for someone who is neither.
   final ({String mine, String other})? senders;
+  final String? taskId;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -39,7 +44,14 @@ class _ChatScreenState extends State<ChatScreen> {
   var _sending = false;
 
   @override
+  void initState() {
+    super.initState();
+    ChatScreen.showing = widget.taskId;
+  }
+
+  @override
   void dispose() {
+    if (ChatScreen.showing == widget.taskId) ChatScreen.showing = null;
     _text.dispose();
     super.dispose();
   }
@@ -156,7 +168,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                     final photo = await choosePhoto(context);
                                     if (photo != null) _send(photo: photo);
                                   },
-                            icon: const Icon(Icons.add_photo_alternate_outlined),
+                            icon: const Icon(
+                              Icons.add_photo_alternate_outlined,
+                            ),
                           ),
                           Expanded(
                             child: TextField(

@@ -120,12 +120,10 @@ class ApiTaskRepository implements TaskRepository {
     String query,
     String language,
   ) async => [
-    for (final p
-        in await _api.send(
-              'GET',
-              '/places/search?q=${Uri.encodeQueryComponent(query)}&lang=$language',
-            )
-            as List)
+    for (final p in await _api.send(
+      'GET',
+      '/places/search?q=${Uri.encodeQueryComponent(query)}&lang=$language',
+    ) as List)
       (
         id: p['id'] as String,
         main: p['main'] as String,

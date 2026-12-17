@@ -28,7 +28,10 @@ List<StatusEntry> historyFrom(Object? json) => [
 ];
 
 GeoPoint? pointFrom(Object? json) => json is Map
-    ? (lat: (json['lat'] as num).toDouble(), lng: (json['lng'] as num).toDouble())
+    ? (
+        lat: (json['lat'] as num).toDouble(),
+        lng: (json['lng'] as num).toDouble(),
+      )
     : null;
 
 Map<String, double> pointJson(GeoPoint point) => {
@@ -64,7 +67,8 @@ TaskerApplication workFrom(dynamic json) => TaskerApplication(
   fromTime: json['fromTime'] as String,
   toTime: json['toTime'] as String,
   categories: {
-    for (final c in json['categories'] as List) enumFrom(TaskCategory.values, c),
+    for (final c in json['categories'] as List)
+      enumFrom(TaskCategory.values, c),
   },
   home: pointFrom(json['home']),
   followMe: json['followMe'] as bool,

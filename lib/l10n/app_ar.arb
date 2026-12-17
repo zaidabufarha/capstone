@@ -214,5 +214,9 @@
   "radius": "ضمن {km} كم",
   "ratingScore": "★ {score} ({count})",
   "roundTrip": "ذهاباً وإياباً: {distance}",
-  "stars": "{count, plural, =1{نجمة واحدة} =2{نجمتان} few{{count} نجوم} other{{count} نجمة}}"
+  "stars": "{count, plural, =1{نجمة واحدة} =2{نجمتان} few{{count} نجوم} other{{count} نجمة}}",
+  "locationNeeded": "اسمح بالوصول إلى الموقع من إعدادات هاتفك لاستخدام هذه الميزة",
+  "taskerSeenAt": "آخر تحديث لموقع المنفّذ {time}",
+  "open": "فتح",
+  "submitRating": "إرسال"
 }

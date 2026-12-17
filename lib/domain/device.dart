@@ -14,6 +14,15 @@ abstract interface class Locator {
   Stream<GeoPoint> watch({String? backgroundNotice});
 }
 
+/// A notification that arrived while the app was open. [kind] is the server's
+/// reason, such as "message" or "offer".
+typedef PushMessage = ({
+  String kind,
+  String title,
+  String body,
+  String? taskId,
+});
+
 /// Push notifications; absent when Firebase is not set up.
 abstract interface class PushNotifications {
   /// Starts receiving. [onAddress] gets the id the server sends to.
@@ -22,8 +31,9 @@ abstract interface class PushNotifications {
   /// Task ids of notifications the user tapped, including one that opened the app.
   Stream<String> get opened;
 
-  /// Fires when a notification arrives while the app is open.
-  Stream<void> get received;
+  /// Notifications that arrive while the app is open, which the phone
+  /// does not show by itself.
+  Stream<PushMessage> get received;
 }
 
 /// Takes or picks a photo, already shrunk; null if the user backed out.

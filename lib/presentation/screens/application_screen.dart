@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/device.dart';
 import '../../domain/phone.dart';
 import '../../domain/place.dart';
 import '../../domain/task_request.dart';
@@ -109,7 +110,16 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
     }
   }
 
+  /// Asks for location access; false, with a message, if refused.
+  Future<bool> _allowLocation() async {
+    final locator = context.read<Locator?>();
+    if (locator == null || await locator.allow()) return true;
+    if (mounted) context.showMessage(context.l10n.locationNeeded);
+    return false;
+  }
+
   Future<void> _pickHome() async {
+    if (!await _allowLocation() || !mounted) return;
     final picked = await Navigator.of(context).push<PickedPlace>(
       MaterialPageRoute(
         builder: (_) =>
@@ -226,7 +236,10 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
                 title: Text(l10n.followMe),
                 subtitle: Text(l10n.followMeHint),
                 value: _followMe,
-                onChanged: (on) => setState(() => _followMe = on),
+                onChanged: (on) async {
+                  if (on && !await _allowLocation()) return;
+                  setState(() => _followMe = on);
+                },
               ),
               if (_followMe)
                 SwitchListTile(

@@ -7,6 +7,13 @@ services:
     # Closest region to Jordan; create the Aiven database in Europe too.
     region: frankfurt
     rootDir: backend
+    # Auto-deploy only for server changes; test-only edits don't need one.
+    buildFilter:
+      paths:
+        - backend/**
+      ignoredPaths:
+        - backend/test/**
+        - backend/**/*.md
     buildCommand: npm ci --omit=dev && npm run build
     startCommand: npm start
     healthCheckPath: /health

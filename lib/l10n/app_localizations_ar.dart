@@ -688,4 +688,19 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get locationNeeded =>
+      'اسمح بالوصول إلى الموقع من إعدادات هاتفك لاستخدام هذه الميزة';
+
+  @override
+  String taskerSeenAt(String time) {
+    return 'آخر تحديث لموقع المنفّذ $time';
+  }
+
+  @override
+  String get open => 'فتح';
+
+  @override
+  String get submitRating => 'إرسال';
 }

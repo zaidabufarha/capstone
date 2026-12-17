@@ -31,11 +31,20 @@ Future<void> openDirections(GeoPoint to) => launchUrl(
 
 /// A map card with a pin each for the shop, the pickup and the tasker.
 class TaskMap extends StatelessWidget {
-  const TaskMap({super.key, this.business, this.pickup, this.tasker});
+  const TaskMap({
+    super.key,
+    this.business,
+    this.pickup,
+    this.tasker,
+    this.directions = false,
+  });
 
   final Business? business;
   final GeoPoint? pickup;
   final GeoPoint? tasker;
+
+  /// Buttons that open Google Maps navigation; only the tasker drives there.
+  final bool directions;
 
   @override
   Widget build(BuildContext context) {
@@ -44,8 +53,7 @@ class TaskMap extends StatelessWidget {
     final pins = [
       if (business case final b?)
         (b.location, b.label(arabic: arabic), BitmapDescriptor.hueRed),
-      if (pickup case final p?)
-        (p, l10n.pickupPin, BitmapDescriptor.hueAzure),
+      if (pickup case final p?) (p, l10n.pickupPin, BitmapDescriptor.hueAzure),
       if (tasker case final t?)
         (t, l10n.taskerLabel, BitmapDescriptor.hueGreen),
     ];
@@ -83,13 +91,13 @@ class TaskMap extends StatelessWidget {
                   )
                 : const Placeholder(),
           ),
-          if (shop != null)
+          if (directions && shop != null)
             TextButton.icon(
               onPressed: () => openDirections(shop),
               icon: const Icon(Icons.directions),
               label: Text(l10n.directionsToShop),
             ),
-          if (pickup case final p?)
+          if (pickup case final p? when directions)
             TextButton.icon(
               onPressed: () => openDirections(p),
               icon: const Icon(Icons.directions),
@@ -133,7 +141,9 @@ class ShopMap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final arabic = context.l10n.localeName == 'ar';
-    if (!mapsAvailable) return const SizedBox(height: 200, child: Placeholder());
+    if (!mapsAvailable) {
+      return const SizedBox(height: 200, child: Placeholder());
+    }
     return SizedBox(
       height: 220,
       child: ClipRRect(
@@ -172,9 +182,7 @@ class MapPickerScreen extends StatefulWidget {
 class _MapPickerScreenState extends State<MapPickerScreen> {
   final _search = TextEditingController();
   GoogleMapController? _map;
-  late var _center = widget.initial == null
-      ? _amman
-      : _latLng(widget.initial!);
+  late var _center = widget.initial == null ? _amman : _latLng(widget.initial!);
   var _suggestions = <PlaceSuggestion>[];
   ({LatLng at, String address})? _found;
   var _locationAllowed = false;

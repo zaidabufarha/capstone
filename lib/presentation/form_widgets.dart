@@ -284,9 +284,7 @@ class _StoredPhotoState extends State<StoredPhoto> {
             builder: (_) => Dialog.fullscreen(
               child: Stack(
                 children: [
-                  InteractiveViewer(
-                    child: Center(child: Image.memory(bytes)),
-                  ),
+                  InteractiveViewer(child: Center(child: Image.memory(bytes))),
                   const SafeArea(child: CloseButton()),
                 ],
               ),

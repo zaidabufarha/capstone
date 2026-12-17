@@ -267,5 +267,16 @@
         "format": "compact"
       }
     }
-  }
+  },
+  "locationNeeded": "Allow location access in your phone settings to use this",
+  "taskerSeenAt": "Tasker location updated {time}",
+  "@taskerSeenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "open": "Open",
+  "submitRating": "Submit"
 }

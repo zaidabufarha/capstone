@@ -15,6 +15,7 @@ import '../form_widgets.dart';
 import '../labels.dart';
 import '../widgets.dart';
 import 'application_screen.dart';
+import 'chat_screen.dart';
 import 'request_form_screen.dart';
 import 'settings_view.dart';
 import 'task_detail_screen.dart';
@@ -47,7 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _registerDevice();
     });
     _subscriptions
-      ..add(push.received.listen((_) => _poll()))
+      ..add(push.received.listen(_onPush))
       ..add(push.opened.listen(_openFromNotification));
   }
 
@@ -70,6 +71,31 @@ class _HomeScreenState extends State<HomeScreen> {
     } on Failure {
       // Tried again on the next language change or app start.
     }
+  }
+
+  /// The phone stays quiet while the app is open, so show it here.
+  void _onPush(PushMessage push) {
+    _poll();
+    // New offers take over the screen once the refresh brings them in.
+    if (push.kind == 'offer') return;
+    if (push.kind == 'message' && push.taskId == ChatScreen.showing) return;
+    final taskId = push.taskId;
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${push.title}\n${push.body}'),
+          duration: const Duration(seconds: 6),
+          // A snack bar with a button stays forever unless told otherwise.
+          persist: false,
+          action: taskId == null
+              ? null
+              : SnackBarAction(
+                  label: context.l10n.open,
+                  onPressed: () => _openFromNotification(taskId),
+                ),
+        ),
+      );
   }
 
   Future<void> _openFromNotification(String taskId) async {

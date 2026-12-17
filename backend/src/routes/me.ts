@@ -4,19 +4,26 @@ import {
   currentUser,
   hashPassword,
   holdAccount,
-  publicUser,
   requireAuth,
   verifyPassword,
 } from '../auth.ts';
+import { account } from '../account.ts';
 import { db } from '../db.ts';
 import { ApiError } from '../errors.ts';
-import { application, name, parse, password } from '../validation.ts';
+import {
+  application,
+  name,
+  parse,
+  password,
+  point,
+  workSettings,
+} from '../validation.ts';
 
 export const meRoutes = Router();
 meRoutes.use(requireAuth);
 
-meRoutes.get('/', (req, res) => {
-  res.json(publicUser(currentUser(req)));
+meRoutes.get('/', async (req, res) => {
+  res.json(await account(currentUser(req)));
 });
 
 meRoutes.patch('/', async (req, res) => {
@@ -25,7 +32,7 @@ meRoutes.patch('/', async (req, res) => {
     where: { id: currentUser(req).id },
     data: body,
   });
-  res.json(publicUser(user));
+  res.json(await account(user));
 });
 
 async function assertPassword(value: string, stored: string) {
@@ -89,7 +96,7 @@ meRoutes.delete('/', async (req, res) => {
       });
 
       await tx.session.deleteMany({ where: { userId: user.id } });
-      await tx.taskerApplication.deleteMany({ where: { userId: user.id } });
+      // The tasker application and its ID photos are kept for disputes.
       await tx.taskDecline.deleteMany({ where: { userId: user.id } });
       await tx.user.update({
         where: { id: user.id },
@@ -99,6 +106,9 @@ meRoutes.delete('/', async (req, res) => {
           ...(keep ? { formerPhone: user.phone } : { name: 'Deleted user' }),
           passwordHash: '',
           taskerStatus: 'NOT_APPLIED',
+          lastLat: null,
+          lastLng: null,
+          lastLocatedAt: null,
           deletedAt: new Date(),
         },
       });
@@ -109,19 +119,71 @@ meRoutes.delete('/', async (req, res) => {
   res.status(204).end();
 });
 
+/** The database columns for a tasker's work settings. */
+const workColumns = ({ home, ...rest }: ReturnType<typeof workSettings.parse>) => ({
+  ...rest,
+  homeLat: home?.lat ?? null,
+  homeLng: home?.lng ?? null,
+});
+
+/** A first application, or a new one after a rejection, with ID photos. */
 meRoutes.put('/application', async (req, res) => {
-  const body = parse(application, req.body);
   const user = currentUser(req);
   if (user.role !== 'USER') throw new ApiError(403, 'FORBIDDEN');
   if (user.taskerStatus === 'APPROVED') throw new ApiError(409, 'ALREADY_APPROVED');
+  const { idFrontId, idBackId, selfieId, ...work } = parse(application, req.body);
+  const photos = { idFrontId, idBackId, selfieId };
+  const ids = Object.values(photos);
+  const owned = await db.image.count({
+    where: { id: { in: ids }, ownerId: user.id, message: null },
+  });
+  if (new Set(ids).size !== 3 || owned !== 3) throw new ApiError(400, 'INVALID_IMAGE');
+  const data = { ...workColumns(work), ...photos };
   const updated = await db.$transaction(async (tx) => {
     await holdAccount(tx, user.id);
     await tx.taskerApplication.upsert({
       where: { userId: user.id },
-      create: { ...body, userId: user.id },
-      update: { ...body, submittedAt: new Date() },
+      create: { ...data, userId: user.id },
+      update: { ...data, submittedAt: new Date() },
     });
     return tx.user.update({ where: { id: user.id }, data: { taskerStatus: 'PENDING' } });
   });
-  res.json(publicUser(updated));
+  res.json(await account(updated));
+});
+
+/** An approved tasker's days, hours, categories and area; applies at once. */
+meRoutes.patch('/application', async (req, res) => {
+  const work = parse(workSettings, req.body);
+  const user = currentUser(req);
+  const { count } = await db.taskerApplication.updateMany({
+    where: { userId: user.id, user: { taskerStatus: 'APPROVED' } },
+    data: workColumns(work),
+  });
+  if (count === 0) throw new ApiError(403, 'NOT_APPROVED');
+  res.json(await account(user));
+});
+
+/** Where the phone is: for live tracking during a task, and "match where I am". */
+meRoutes.put('/location', async (req, res) => {
+  const { lat, lng } = parse(point, req.body);
+  await db.user.update({
+    where: { id: currentUser(req).id },
+    data: { lastLat: lat, lastLng: lng, lastLocatedAt: new Date() },
+  });
+  res.status(204).end();
+});
+
+/** Registers this phone for push notifications until this session ends. */
+meRoutes.put('/device', async (req, res) => {
+  const body = parse(
+    z.object({ token: z.string().min(1).max(4096), language: z.enum(['en', 'ar']) }),
+    req.body,
+  );
+  const sessionHash = req.auth!.tokenHash;
+  await db.deviceToken.upsert({
+    where: { token: body.token },
+    create: { ...body, sessionHash },
+    update: { sessionHash, language: body.language },
+  });
+  res.status(204).end();
 });

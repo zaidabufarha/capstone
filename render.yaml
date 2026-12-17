@@ -22,3 +22,10 @@ services:
         sync: false
       - key: DATABASE_CA
         sync: false
+      # Optional: maps, push and error reports are off without them.
+      - key: GOOGLE_MAPS_SERVER_KEY
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: SENTRY_DSN
+        sync: false

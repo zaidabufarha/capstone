@@ -96,7 +96,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fieldIfUnavailable => 'في حال عدم توفره';
 
   @override
-  String get fieldPickupAddress => 'عنوان الاستلام';
+  String get fieldPickupAddress => 'المبنى والطابق والوصف';
 
   @override
   String get fieldNotes => 'ملاحظات إضافية';
@@ -131,7 +131,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get serviceFee => 'رسوم الخدمة';
 
   @override
-  String price(int amount) {
+  String price(String amount) {
     return '$amount د.أ';
   }
 
@@ -182,15 +182,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get markDone => 'تم الإنجاز';
-
-  @override
-  String get updateOrResult => 'تحديث أو النتيجة النهائية';
-
-  @override
-  String get sendUpdate => 'إرسال تحديث';
-
-  @override
-  String get updateSent => 'تم إرسال التحديث';
 
   @override
   String get waitingForCustomer => 'بانتظار تأكيد العميل.';
@@ -347,12 +338,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get taskTypes => 'المهام التي ترغب بتنفيذها';
-
-  @override
-  String get areas => 'المناطق التي تغطيها';
-
-  @override
-  String get areasHint => 'عبدون، الصويفية…';
 
   @override
   String get selectAtLeastOne => 'اختر يوماً واحداً ونوع مهمة واحداً على الأقل';
@@ -529,4 +514,178 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errorGeneric => 'حدث خطأ ما. حاول مجدداً.';
+
+  @override
+  String get addIdPhotos => 'أضف صور الهوية الثلاث';
+
+  @override
+  String get asCustomer => 'تقييمك كعميل';
+
+  @override
+  String get asTasker => 'تقييمك كمنفّذ';
+
+  @override
+  String get chat => 'المحادثة';
+
+  @override
+  String get chatClosed => 'هذه المحادثة مغلقة.';
+
+  @override
+  String get chooseFromList => 'اختر متجراً من القائمة';
+
+  @override
+  String get choosePhoto => 'اختر من المعرض';
+
+  @override
+  String get choosePickup => 'اختر مكان الاستلام والتسليم';
+
+  @override
+  String get directionsToPickup => 'الاتجاهات إلى مكان الاستلام';
+
+  @override
+  String get directionsToShop => 'الاتجاهات إلى المتجر';
+
+  @override
+  String get errorNoArea => 'حدد منطقة السكن أو فعّل تتبّع موقعي';
+
+  @override
+  String get errorInvalidImage => 'تعذّر استخدام هذه الصورة. جرّب صورة أخرى.';
+
+  @override
+  String get errorMaps => 'الخرائط غير متاحة حالياً';
+
+  @override
+  String get followInBackground => 'حتى عندما يكون التطبيق مغلقاً';
+
+  @override
+  String get followMe => 'تتبّع موقعي';
+
+  @override
+  String get followMeHint => 'استلم عروضاً قريبة من مكانك الحالي';
+
+  @override
+  String get homeArea => 'منطقة السكن';
+
+  @override
+  String get idBack => 'خلف الهوية';
+
+  @override
+  String get idFront => 'وجه الهوية';
+
+  @override
+  String get idPhotos => 'صور الهوية';
+
+  @override
+  String get idPhotosHint =>
+      'وجهَي هويتك الأردنية وصورة شخصية وأنت تحملها. يراها المشرفون فقط.';
+
+  @override
+  String get idSelfie => 'صورة شخصية مع الهوية';
+
+  @override
+  String get noMessages => 'لا توجد رسائل بعد';
+
+  @override
+  String get notSet => 'غير محدد';
+
+  @override
+  String get notesForAdmins => 'ملاحظات للمشرفين';
+
+  @override
+  String get pickupLocation => 'مكان الاستلام والتسليم';
+
+  @override
+  String get pickupPin => 'الاستلام';
+
+  @override
+  String get pinSet => 'تم تحديد الموقع على الخريطة';
+
+  @override
+  String get rateTitle => 'كيف كانت التجربة؟';
+
+  @override
+  String get ratingNew => 'جديد';
+
+  @override
+  String get remove => 'إزالة';
+
+  @override
+  String get saved => 'تم الحفظ';
+
+  @override
+  String get searchAddress => 'ابحث عن عنوان';
+
+  @override
+  String get searchShops => 'ابحث في المتاجر الشريكة';
+
+  @override
+  String get sendPhoto => 'أرسل صورة';
+
+  @override
+  String get sharingLocation => 'تتم مشاركة موقعك لمهامك';
+
+  @override
+  String get skip => 'تخطّي';
+
+  @override
+  String get starsForCustomer => 'تقييم المنفّذ للعميل';
+
+  @override
+  String get starsForTasker => 'تقييم العميل للمنفّذ';
+
+  @override
+  String get takePhoto => 'التقط صورة';
+
+  @override
+  String get typeMessage => 'رسالة';
+
+  @override
+  String get usePin => 'استخدم هذا الموقع';
+
+  @override
+  String get workArea => 'مكان العمل';
+
+  @override
+  String get workSettings => 'إعدادات العمل';
+
+  @override
+  String get youRated => 'تقييمك';
+
+  @override
+  String kilometres(String km) {
+    return '$km كم';
+  }
+
+  @override
+  String radius(int km) {
+    return 'ضمن $km كم';
+  }
+
+  @override
+  String ratingScore(String score, int count) {
+    return '★ $score ($count)';
+  }
+
+  @override
+  String roundTrip(String distance) {
+    return 'ذهاباً وإياباً: $distance';
+  }
+
+  @override
+  String stars(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString نجمة',
+      few: '$countString نجوم',
+      two: 'نجمتان',
+      one: 'نجمة واحدة',
+    );
+    return '$_temp0';
+  }
 }

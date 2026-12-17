@@ -28,12 +28,14 @@
   "fieldInstructions": "Instructions",
   "fieldOutcome": "What counts as done",
   "fieldIfUnavailable": "If it is unavailable",
-  "fieldPickupAddress": "Pickup address",
+  "fieldPickupAddress": "Building, floor and directions",
   "fieldNotes": "Extra notes",
   "optionalField": "{field} (optional)",
   "@optionalField": {
     "placeholders": {
-      "field": { "type": "String" }
+      "field": {
+        "type": "String"
+      }
     }
   },
   "requiredField": "This field is required",
@@ -47,7 +49,9 @@
   "price": "JOD {amount}",
   "@price": {
     "placeholders": {
-      "amount": { "type": "int" }
+      "amount": {
+        "type": "String"
+      }
     }
   },
   "demoPayment": "Prototype only: no real payment is taken.",
@@ -66,9 +70,6 @@
   "resultNote": "Result",
   "resultNoteHint": "Receipt number, exchange result, price found…",
   "markDone": "Mark as done",
-  "updateOrResult": "Update or final result",
-  "sendUpdate": "Send update",
-  "updateSent": "Update sent",
   "waitingForCustomer": "Waiting for the customer to confirm.",
   "waitingForTasker": "Waiting for a tasker to accept.",
   "taskerAccepted": "A tasker accepted your request.",
@@ -120,8 +121,6 @@
   "fromTime": "From",
   "toTime": "To",
   "taskTypes": "Tasks you are willing to do",
-  "areas": "Areas you can cover",
-  "areasHint": "Abdoun, Sweifieh…",
   "selectAtLeastOne": "Choose at least one day and one task type",
   "submitApplication": "Send application",
   "applicationSent": "Application sent",
@@ -179,5 +178,94 @@
   "errorChanged": "This changed in the meantime. Please check and try again.",
   "errorAlreadyReported": "You already reported this task",
   "errorNetwork": "No connection to the server",
-  "errorGeneric": "Something went wrong. Please try again."
+  "errorGeneric": "Something went wrong. Please try again.",
+  "addIdPhotos": "Add all three ID photos",
+  "asCustomer": "Your rating as a customer",
+  "asTasker": "Your rating as a tasker",
+  "chat": "Chat",
+  "chatClosed": "This chat is closed.",
+  "chooseFromList": "Choose a shop from the list",
+  "choosePhoto": "Choose from gallery",
+  "choosePickup": "Choose where to pick up and return",
+  "directionsToPickup": "Directions to pickup",
+  "directionsToShop": "Directions to the shop",
+  "errorNoArea": "Set a home area or turn on follow me",
+  "errorInvalidImage": "That photo could not be used. Try another one.",
+  "errorMaps": "Maps are not available right now",
+  "followInBackground": "Also while the app is closed",
+  "followMe": "Follow me",
+  "followMeHint": "Get offers near wherever you are",
+  "homeArea": "Home area",
+  "idBack": "ID back",
+  "idFront": "ID front",
+  "idPhotos": "ID photos",
+  "idPhotosHint": "Both sides of your Jordanian ID, and a selfie holding it. Only admins see them.",
+  "idSelfie": "Selfie with ID",
+  "noMessages": "No messages yet",
+  "notSet": "Not set",
+  "notesForAdmins": "Notes for the admins",
+  "pickupLocation": "Pickup and return",
+  "pickupPin": "Pickup",
+  "pinSet": "Pin set on the map",
+  "rateTitle": "How did it go?",
+  "ratingNew": "New",
+  "remove": "Remove",
+  "saved": "Saved",
+  "searchAddress": "Search for an address",
+  "searchShops": "Search partner shops",
+  "sendPhoto": "Send a photo",
+  "sharingLocation": "Sharing your location for your tasks",
+  "skip": "Skip",
+  "starsForCustomer": "Tasker gave the customer",
+  "starsForTasker": "Customer gave the tasker",
+  "takePhoto": "Take a photo",
+  "typeMessage": "Message",
+  "usePin": "Use this spot",
+  "workArea": "Where you work",
+  "workSettings": "Work settings",
+  "youRated": "Your rating",
+  "kilometres": "{km} km",
+  "@kilometres": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "radius": "Within {km} km",
+  "@radius": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingScore": "★ {score} ({count})",
+  "@ratingScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roundTrip": "Round trip: {distance}",
+  "@roundTrip": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "stars": "{count, plural, =1{1 star} other{{count} stars}}",
+  "@stars": {
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  }
 }

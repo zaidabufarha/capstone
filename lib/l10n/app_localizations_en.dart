@@ -98,7 +98,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldIfUnavailable => 'If it is unavailable';
 
   @override
-  String get fieldPickupAddress => 'Pickup address';
+  String get fieldPickupAddress => 'Building, floor and directions';
 
   @override
   String get fieldNotes => 'Extra notes';
@@ -133,7 +133,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceFee => 'Service fee';
 
   @override
-  String price(int amount) {
+  String price(String amount) {
     return 'JOD $amount';
   }
 
@@ -184,15 +184,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markDone => 'Mark as done';
-
-  @override
-  String get updateOrResult => 'Update or final result';
-
-  @override
-  String get sendUpdate => 'Send update';
-
-  @override
-  String get updateSent => 'Update sent';
 
   @override
   String get waitingForCustomer => 'Waiting for the customer to confirm.';
@@ -352,12 +343,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskTypes => 'Tasks you are willing to do';
-
-  @override
-  String get areas => 'Areas you can cover';
-
-  @override
-  String get areasHint => 'Abdoun, Sweifieh…';
 
   @override
   String get selectAtLeastOne => 'Choose at least one day and one task type';
@@ -535,4 +520,177 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String get addIdPhotos => 'Add all three ID photos';
+
+  @override
+  String get asCustomer => 'Your rating as a customer';
+
+  @override
+  String get asTasker => 'Your rating as a tasker';
+
+  @override
+  String get chat => 'Chat';
+
+  @override
+  String get chatClosed => 'This chat is closed.';
+
+  @override
+  String get chooseFromList => 'Choose a shop from the list';
+
+  @override
+  String get choosePhoto => 'Choose from gallery';
+
+  @override
+  String get choosePickup => 'Choose where to pick up and return';
+
+  @override
+  String get directionsToPickup => 'Directions to pickup';
+
+  @override
+  String get directionsToShop => 'Directions to the shop';
+
+  @override
+  String get errorNoArea => 'Set a home area or turn on follow me';
+
+  @override
+  String get errorInvalidImage =>
+      'That photo could not be used. Try another one.';
+
+  @override
+  String get errorMaps => 'Maps are not available right now';
+
+  @override
+  String get followInBackground => 'Also while the app is closed';
+
+  @override
+  String get followMe => 'Follow me';
+
+  @override
+  String get followMeHint => 'Get offers near wherever you are';
+
+  @override
+  String get homeArea => 'Home area';
+
+  @override
+  String get idBack => 'ID back';
+
+  @override
+  String get idFront => 'ID front';
+
+  @override
+  String get idPhotos => 'ID photos';
+
+  @override
+  String get idPhotosHint =>
+      'Both sides of your Jordanian ID, and a selfie holding it. Only admins see them.';
+
+  @override
+  String get idSelfie => 'Selfie with ID';
+
+  @override
+  String get noMessages => 'No messages yet';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String get notesForAdmins => 'Notes for the admins';
+
+  @override
+  String get pickupLocation => 'Pickup and return';
+
+  @override
+  String get pickupPin => 'Pickup';
+
+  @override
+  String get pinSet => 'Pin set on the map';
+
+  @override
+  String get rateTitle => 'How did it go?';
+
+  @override
+  String get ratingNew => 'New';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get searchAddress => 'Search for an address';
+
+  @override
+  String get searchShops => 'Search partner shops';
+
+  @override
+  String get sendPhoto => 'Send a photo';
+
+  @override
+  String get sharingLocation => 'Sharing your location for your tasks';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get starsForCustomer => 'Tasker gave the customer';
+
+  @override
+  String get starsForTasker => 'Customer gave the tasker';
+
+  @override
+  String get takePhoto => 'Take a photo';
+
+  @override
+  String get typeMessage => 'Message';
+
+  @override
+  String get usePin => 'Use this spot';
+
+  @override
+  String get workArea => 'Where you work';
+
+  @override
+  String get workSettings => 'Work settings';
+
+  @override
+  String get youRated => 'Your rating';
+
+  @override
+  String kilometres(String km) {
+    return '$km km';
+  }
+
+  @override
+  String radius(int km) {
+    return 'Within $km km';
+  }
+
+  @override
+  String ratingScore(String score, int count) {
+    return '★ $score ($count)';
+  }
+
+  @override
+  String roundTrip(String distance) {
+    return 'Round trip: $distance';
+  }
+
+  @override
+  String stars(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString stars',
+      one: '1 star',
+    );
+    return '$_temp0';
+  }
 }

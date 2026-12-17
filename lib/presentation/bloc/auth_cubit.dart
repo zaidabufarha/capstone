@@ -98,9 +98,16 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const SignedOut());
   });
 
-  Future<String?> applyAsTasker(TaskerApplication application) => _attempt(
-    () async => emit(SignedIn(await _repository.applyAsTasker(application))),
+  Future<String?> applyAsTasker(
+    TaskerApplication application,
+    IdPhotos photos,
+  ) => _attempt(
+    () async =>
+        emit(SignedIn(await _repository.applyAsTasker(application, photos))),
   );
+
+  Future<String?> updateWork(TaskerApplication work) =>
+      _attempt(() async => emit(SignedIn(await _repository.updateWork(work))));
 
   Future<String?> _attempt(Future<void> Function() action) async {
     try {

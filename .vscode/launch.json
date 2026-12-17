@@ -6,7 +6,10 @@
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "toolArgs": ["--dart-define=API_URL=https://mashawir-api.onrender.com"]
+      "toolArgs": [
+        "--dart-define=API_URL=https://mashawir-api.onrender.com",
+        "--dart-define=SENTRY_DSN=https://c1cc922ade442625e25a194e145737e4@o4512615501398016.ingest.us.sentry.io/4512615511949312"
+      ]
     }
   ]
 }

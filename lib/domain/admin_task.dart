@@ -1,8 +1,16 @@
+import 'place.dart';
+import 'rating.dart';
 import 'task_request.dart';
 
 /// Someone as an admin sees them. [deleted] accounts keep their number only if
-/// they ever shared an accepted task; otherwise [phone] is null.
-typedef Person = ({String name, String? phone, bool deleted});
+/// they ever shared an accepted task; otherwise [phone] is null. [rating] is
+/// their score in the role they play in the task at hand.
+typedef Person = ({
+  String name,
+  String? phone,
+  bool deleted,
+  RatingSummary? rating,
+});
 
 /// A task with the people involved.
 class AdminTask {
@@ -18,6 +26,11 @@ class AdminTask {
     required this.customer,
     this.tasker,
     this.closedBy,
+    this.business,
+    this.pickup,
+    this.tripKm,
+    this.starsForTasker,
+    this.starsForCustomer,
   });
 
   final String id;
@@ -33,6 +46,13 @@ class AdminTask {
 
   /// Who cancelled it, or the admin who marked it completed.
   final Person? closedBy;
+  final Business? business;
+  final GeoPoint? pickup;
+  final double? tripKm;
+
+  /// What each side gave the other after completion.
+  final int? starsForTasker;
+  final int? starsForCustomer;
 
   bool get isActive =>
       status != TaskStatus.completed && status != TaskStatus.cancelled;

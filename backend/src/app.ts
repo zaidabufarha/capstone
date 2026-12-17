@@ -3,7 +3,9 @@ import type { ErrorRequestHandler } from 'express';
 import { ApiError } from './errors.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { authRoutes } from './routes/auth.ts';
+import { imageRoutes } from './routes/images.ts';
 import { meRoutes } from './routes/me.ts';
+import { placeRoutes } from './routes/places.ts';
 import { taskRoutes } from './routes/tasks.ts';
 
 export const app = express();
@@ -30,6 +32,8 @@ app.use('/auth', authRoutes);
 app.use('/me', meRoutes);
 app.use('/tasks', taskRoutes);
 app.use('/admin', adminRoutes);
+app.use('/images', imageRoutes);
+app.use('/places', placeRoutes);
 app.use(() => {
   throw new ApiError(404, 'NOT_FOUND');
 });

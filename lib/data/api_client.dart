@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -24,16 +25,45 @@ class ApiClient {
   Stream<void> get sessionExpired => _expired.stream;
 
   /// Returns the decoded body, or null when there is none.
-  Future<dynamic> send(String method, String path, [Object? body]) async {
+  Future<dynamic> send(String method, String path, [Object? body]) async =>
+      await _decode(
+        await _exchange(method, path, (request) {
+          if (body == null) return;
+          request.headers['content-type'] = 'application/json';
+          request.body = jsonEncode(body);
+        }),
+      );
+
+  /// Uploads a JPEG photo and returns its id.
+  Future<String> upload(Uint8List jpeg) async {
+    final json = await _decode(
+      await _exchange('POST', '/images', (request) {
+        request.headers['content-type'] = 'image/jpeg';
+        request.bodyBytes = jpeg;
+      }),
+    );
+    return json['id'] as String;
+  }
+
+  /// A photo's bytes.
+  Future<Uint8List> download(String path) async {
+    final exchanged = await _exchange('GET', path, (_) {});
+    // Turns an error status into the usual Failure.
+    if (exchanged.$1.statusCode >= 300) await _decode(exchanged);
+    return exchanged.$1.bodyBytes;
+  }
+
+  Future<(http.Response, String?)> _exchange(
+    String method,
+    String path,
+    void Function(http.Request) fill,
+  ) async {
     final token = await store.readToken();
     final http.Response response;
     try {
       final request = http.Request(method, Uri.parse('$baseUrl$path'));
       if (token != null) request.headers['authorization'] = 'Bearer $token';
-      if (body != null) {
-        request.headers['content-type'] = 'application/json';
-        request.body = jsonEncode(body);
-      }
+      fill(request);
       // Generous: a sleeping free server takes about a minute to wake up.
       response = await http.Response.fromStream(
         await _http.send(request).timeout(const Duration(seconds: 90)),
@@ -41,7 +71,11 @@ class ApiClient {
     } on Exception {
       throw const Failure('NETWORK');
     }
+    return (response, token);
+  }
 
+  Future<dynamic> _decode((http.Response, String?) exchanged) async {
+    final (response, token) = exchanged;
     dynamic decoded;
     try {
       if (response.body.isNotEmpty) decoded = jsonDecode(response.body);

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/admin_repository.dart';
 import '../domain/auth_repository.dart';
+import '../domain/device.dart';
 import '../domain/task_repository.dart';
 import '../domain/user.dart';
 import '../l10n/app_localizations.dart';
@@ -25,16 +26,38 @@ class App extends StatelessWidget {
     required this.admin,
     required this.language,
     this.onLanguageChanged,
+    this.locator,
+    this.push,
+    this.pickPhoto,
   });
 
   final AuthRepository auth;
   final TaskRepository tasks;
   final AdminRepository admin;
+
+  /// Phone features; null where unavailable, as in tests.
+  final Locator? locator;
+  final PushNotifications? push;
+  final PhotoPicker? pickPhoto;
   final String language;
   final void Function(String code)? onLanguageChanged;
 
   @override
   Widget build(BuildContext context) {
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider.value(value: auth),
+        RepositoryProvider.value(value: tasks),
+        RepositoryProvider.value(value: admin),
+        RepositoryProvider<Locator?>.value(value: locator),
+        RepositoryProvider<PushNotifications?>.value(value: push),
+        RepositoryProvider<PhotoPicker?>.value(value: pickPhoto),
+      ],
+      child: _blocs(),
+    );
+  }
+
+  Widget _blocs() {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => AuthCubit(auth)..restore()),

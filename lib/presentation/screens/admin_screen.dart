@@ -1,11 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/admin_repository.dart';
 import '../../domain/tasker_application.dart';
 import '../bloc/admin_cubit.dart';
 import '../form_widgets.dart';
 import '../labels.dart';
 import '../widgets.dart';
+import '../map_widgets.dart';
 import 'admin_common.dart';
 import 'admin_jobs.dart';
 import 'admin_reports.dart';
@@ -137,8 +139,42 @@ class _ApplicantCard extends StatelessWidget {
         ),
         ('${l10n.fromTime} – ${l10n.toTime}', '${a.fromTime} – ${a.toTime}'),
         (l10n.taskTypes, a.categories.map(l10n.categoryName).join('\n')),
-        (l10n.areas, a.areas),
-        if (a.notes.isNotEmpty) (l10n.fieldNotes, a.notes),
+        (
+          l10n.workArea,
+          [
+            l10n.radius(a.radiusKm),
+            if (a.home != null) l10n.homeArea,
+            if (a.followMe)
+              a.followInBackground ? l10n.followInBackground : l10n.followMe,
+          ].join(' · '),
+        ),
+        (l10n.asCustomer, l10n.rating(applicant.rating)),
+        if (a.notes.isNotEmpty) (l10n.notesForAdmins, a.notes),
+      ],
+      extra: [
+        Row(
+          spacing: 8,
+          children: [
+            for (final id in [
+              applicant.photoIds.front,
+              applicant.photoIds.back,
+              applicant.photoIds.selfie,
+            ])
+              Expanded(
+                child: StoredPhoto(
+                  key: ValueKey(id),
+                  load: () => context.read<AdminRepository>().image(id),
+                  size: 100,
+                ),
+              ),
+          ],
+        ),
+        if (a.home case final home?)
+          TextButton.icon(
+            onPressed: () => openDirections(home),
+            icon: const Icon(Icons.map_outlined),
+            label: Text(l10n.homeArea),
+          ),
       ],
       actions: [
         OutlinedButton(onPressed: decide(false), child: Text(l10n.reject)),

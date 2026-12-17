@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { db } from '../src/db.ts';
 import { normalizeJordanPhone } from '../src/validation.ts';
-import { application, call, login, register, task } from './helpers.ts';
+import { applyAsTasker, call, login, register, task } from './helpers.ts';
 
 test('Jordanian mobile numbers are normalised and others rejected', () => {
   for (const valid of ['0791234567', '791234567', '+962 79 123 4567', '00962791234567', '٠٧٩١٢٣٤٥٦٧']) {
@@ -54,11 +54,12 @@ test('apply, approve, race to accept, finish, report and delete', async () => {
 
   const created = await call('POST', '/tasks', customer.token, task);
   assert.equal(created.status, 201);
-  assert.equal(created.body.price, 4);
+  // Fils: 4 JD, with no pickup to drive to.
+  assert.equal(created.body.price, 4000);
   assert.equal(created.body.details.extra, undefined);
   const id = created.body.id;
   assert.equal(
-    (await call('POST', '/tasks', customer.token, { ...task, details: { place: ' ' } })).body.error,
+    (await call('POST', '/tasks', customer.token, { ...task, details: { item: ' ' } })).body.error,
     'MISSING_FIELD',
   );
 
@@ -68,7 +69,7 @@ test('apply, approve, race to accept, finish, report and delete', async () => {
 
   for (const user of [worker, rival]) {
     assert.equal(
-      (await call('PUT', '/me/application', user.token, application)).body.taskerStatus,
+      (await applyAsTasker(user.token)).body.taskerStatus,
       'PENDING',
     );
   }
@@ -86,7 +87,7 @@ test('apply, approve, race to accept, finish, report and delete', async () => {
   );
 
   // Customers never get their own task as an offer.
-  await call('PUT', '/me/application', customer.token, application);
+  await applyAsTasker(customer.token);
   await call('POST', `/admin/applications/${customer.id}/approve`, admin);
   assert.deepEqual((await call('GET', '/tasks', customer.token)).body.offers, []);
   assert.equal((await call('POST', `/tasks/${id}/accept`, customer.token)).status, 409);
@@ -100,8 +101,8 @@ test('apply, approve, race to accept, finish, report and delete', async () => {
   assert.equal((await call('POST', `/tasks/${id}/start`, loser.token)).status, 409);
   assert.equal((await call('POST', `/tasks/${id}/start`, winner.token)).status, 204);
   assert.equal(
-    (await call('POST', `/tasks/${id}/updates`, winner.token, { text: 'On my way' })).status,
-    204,
+    (await call('POST', `/tasks/${id}/messages`, winner.token, { text: 'On my way' })).status,
+    201,
   );
   assert.equal((await call('POST', `/tasks/${id}/finish`, winner.token, { text: ' ' })).status, 400);
   assert.equal(
@@ -118,8 +119,8 @@ test('apply, approve, race to accept, finish, report and delete', async () => {
   const done = (await call('GET', '/tasks', customer.token)).body.requests[0];
   assert.equal(done.status, 'COMPLETED');
   assert.deepEqual(
-    done.history.map((e: { status: string; update: string | null }) => e.update ?? e.status),
-    ['OFFERED', 'ACCEPTED', 'IN_PROGRESS', 'On my way', 'AWAITING_CONFIRMATION', 'COMPLETED'],
+    done.history.map((e: { status: string }) => e.status),
+    ['OFFERED', 'ACCEPTED', 'IN_PROGRESS', 'AWAITING_CONFIRMATION', 'COMPLETED'],
   );
 
   const reason = { text: 'Was rude' };
@@ -140,7 +141,7 @@ test('apply, approve, race to accept, finish, report and delete', async () => {
   assert.equal(resolved.resolvedBy.name, 'Admin');
   assert.equal(resolved.resolvedBy.passwordHash, undefined);
   assert.ok(resolved.resolvedAt);
-  assert.equal(resolved.task.events.length, 6);
+  assert.equal(resolved.task.events.length, 5);
 
   // A declined offer is hidden only from the tasker who declined it.
   const next = (await call('POST', '/tasks', customer.token, task)).body.id;

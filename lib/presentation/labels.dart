@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/place.dart';
+import '../domain/rating.dart';
 import '../domain/task_request.dart';
 import '../domain/tasker_application.dart';
 import '../l10n/app_localizations.dart';
@@ -25,6 +27,27 @@ extension L10nContext on BuildContext {
 }
 
 extension TaskLabels on AppLocalizations {
+  /// Prices come in fils; distance pricing makes quarters of a dinar.
+  String money(int fils) => price(
+    fils % 1000 == 0
+        ? '${fils ~/ 1000}'
+        : (fils / 1000).toStringAsFixed(fils % 100 == 0 ? 1 : 2),
+  );
+
+  String km(double value) => kilometres(value.toStringAsFixed(1));
+
+  /// "New" until there are enough ratings to mean something.
+  String rating(RatingSummary summary) => switch (summary.score) {
+    final score? => ratingScore(score.toStringAsFixed(1), summary.count),
+    null => ratingNew,
+  };
+
+  /// The partner shop, or the place a custom task names.
+  String placeOf(Business? business, Map<TaskField, String> details) =>
+      business?.label(arabic: localeName == 'ar') ??
+      details[TaskField.place] ??
+      '';
+
   String categoryName(TaskCategory category) => switch (category) {
     TaskCategory.exchange => categoryExchange,
     TaskCategory.repair => categoryRepair,
@@ -92,6 +115,10 @@ extension TaskLabels on AppLocalizations {
     'ALREADY_DECIDED' ||
     'ALREADY_APPROVED' => errorChanged,
     'ALREADY_REPORTED' => errorAlreadyReported,
+    'CHAT_CLOSED' || 'ALREADY_RATED' || 'UNKNOWN_BUSINESS' => errorChanged,
+    'INVALID_IMAGE' => errorInvalidImage,
+    'MAPS_NOT_CONFIGURED' || 'MAPS_UNAVAILABLE' || 'NO_ROUTE' => errorMaps,
+    'NO_AREA' => errorNoArea,
     'TIME_IN_PAST' => timeInPast,
     'NETWORK' => errorNetwork,
     _ => errorGeneric,

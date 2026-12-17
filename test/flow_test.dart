@@ -32,6 +32,7 @@ void main() {
         tasks: tasks ?? FakeTasks(),
         admin: admin ?? FakeAdmin(),
         language: 'en',
+        pickPhoto: ({required camera}) async => pixel,
       ),
     );
     await tester.pumpAndSettle();
@@ -55,6 +56,12 @@ void main() {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
     await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  /// Lets a snack bar time out, so it no longer covers bottom buttons.
+  Future<void> waitOutMessage(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
   }
 
@@ -84,30 +91,45 @@ void main() {
     expect(find.text('What do you need done?'), findsOneWidget);
 
     await tap(tester, 'Find an item');
-    for (final key in [
-      TaskField.place,
-      TaskField.item,
-      TaskField.ifUnavailable,
-    ]) {
+    for (final key in [TaskField.item, TaskField.ifUnavailable]) {
       await tester.enterText(find.byKey(ValueKey(key)), key.name);
     }
+    // Only listed shops are accepted.
+    await tester.enterText(field('Shop or place'), 'Somewhere');
     await tap(tester, 'Review request');
+    expect(find.text('Choose a shop from the list'), findsOneWidget);
+    await tester.enterText(field('Shop or place'), 'carr');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Carrefour, City Mall');
+    await tap(tester, 'Review request');
+    expect(find.text('JOD 4'), findsOneWidget);
     // A failed send keeps the review screen open.
     tasks.failWith = 'NETWORK';
     await tap(tester, 'Pay and send request');
     expect(find.text('Review and pay'), findsOneWidget);
     expect(tasks.created, isEmpty);
     await tap(tester, 'Pay and send request');
-    expect(tasks.created, [TaskCategory.findItem]);
+    expect(tasks.created.single.business, carrefour);
     expect(find.text('What do you need done?'), findsOneWidget);
+    await waitOutMessage(tester);
 
     await tap(tester, 'Work');
     await tap(tester, 'Become a tasker');
     await tap(tester, 'Sun');
     await tap(tester, 'Repair drop-off');
-    await tester.enterText(field('Areas you can cover'), 'Abdoun');
+    await tap(tester, 'Send application');
+    expect(find.text('Set a home area or turn on follow me'), findsOneWidget);
+    await tap(tester, 'Follow me');
+    await tap(tester, 'Send application');
+    expect(find.text('Add all three ID photos'), findsOneWidget);
+    for (final side in ['ID front', 'ID back', 'Selfie with ID']) {
+      await tap(tester, side);
+      await tap(tester, 'Take a photo');
+    }
     await tap(tester, 'Send application');
     expect(find.textContaining('under review'), findsOneWidget);
+    expect(auth.applied!.followMe, isTrue);
+    expect(auth.photos, isNotNull);
 
     await tap(tester, 'Settings');
     await tap(tester, 'العربية');
@@ -122,7 +144,7 @@ void main() {
     await stop(tester);
   });
 
-  testWidgets('tasker accepts, sends an update and finishes', (tester) async {
+  testWidgets('tasker accepts, chats and finishes', (tester) async {
     final auth = FakeAuth(
       const User(
         id: '1',
@@ -139,15 +161,21 @@ void main() {
     await tap(tester, 'Accept');
     await tap(tester, 'Start task');
 
-    await tester.enterText(find.byType(TextFormField), 'At the shop');
+    await tap(tester, 'Chat');
+    await tester.enterText(find.byType(TextField), 'At the shop');
     tasks.failWith = 'NETWORK';
-    await tap(tester, 'Send update');
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
     // Not sent, so the text stays.
     expect(find.text('At the shop'), findsOneWidget);
-    expect(tasks.updates, isEmpty);
-    await tap(tester, 'Send update');
-    expect(tasks.updates, ['At the shop']);
-    expect(find.text('Update sent'), findsWidgets);
+    expect(tasks.chat, isEmpty);
+    await waitOutMessage(tester);
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+    expect(tasks.chat.single.text, 'At the shop');
+    expect(find.widgetWithText(Container, 'At the shop'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField), 'Receipt 17');
     await tap(tester, 'Mark as done');
@@ -174,7 +202,12 @@ void main() {
       tester,
       auth: FakeAuth(admin),
       admin: FakeAdmin(
-        reporter: (name: 'Cara', phone: '+962770000000', deleted: true),
+        reporter: (
+          name: 'Cara',
+          phone: '+962770000000',
+          deleted: true,
+          rating: null,
+        ),
       ),
     );
     await tap(tester, 'Reports');
@@ -189,7 +222,12 @@ void main() {
       tester,
       auth: FakeAuth(admin),
       admin: FakeAdmin(
-        reporter: (name: 'Deleted user', phone: null, deleted: true),
+        reporter: (
+          name: 'Deleted user',
+          phone: null,
+          deleted: true,
+          rating: null,
+        ),
       ),
     );
     await tap(tester, 'Reports');
@@ -232,8 +270,8 @@ void main() {
   testWidgets('customer cancels a request before work starts', (tester) async {
     final tasks = FakeTasks()..mine = TaskStatus.accepted;
     await start(tester, auth: FakeAuth(sara), tasks: tasks);
-    await tester.scrollUntilVisible(find.text('Mall'), 200);
-    await tap(tester, 'Mall');
+    await tester.scrollUntilVisible(find.text('Carrefour, City Mall'), 200);
+    await tap(tester, 'Carrefour, City Mall');
     await tap(tester, 'Cancel request');
     await tap(tester, 'Go back');
     expect(tasks.mine, TaskStatus.accepted);
@@ -268,7 +306,8 @@ void main() {
     await tap(tester, 'Reports');
     expect(find.text('Resolved problems'), findsNothing);
     await tap(tester, 'Details');
-    expect(find.text('Leaving'), findsOneWidget);
+    expect(find.text('Charger'), findsOneWidget);
+    expect(find.textContaining('★ 4.6 (8)'), findsWidgets);
     await tap(tester, 'Mark as resolved');
     // Stays open on the same report, now showing who resolved it.
     expect(find.text('Resolved by'), findsOneWidget);
@@ -281,8 +320,69 @@ void main() {
     expect(find.text('Resolved by'), findsNothing);
     await tap(tester, 'Never showed up');
     expect(find.text('Resolved by'), findsOneWidget);
-    expect(find.text('Leaving'), findsOneWidget);
+    expect(find.text('Charger'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await stop(tester);
+  });
+
+  const tasker = User(
+    id: '1',
+    name: 'Sara',
+    phone: '+962791234567',
+    taskerStatus: TaskerStatus.approved,
+  );
+
+  testWidgets('a new offer in working hours takes over the screen', (
+    tester,
+  ) async {
+    // Offers waiting at sign-in only show in the list.
+    final tasks = FakeTasks()..alert = true;
+    await start(tester, auth: FakeAuth(tasker), tasks: tasks);
+    expect(find.text('Accept'), findsNothing);
+
+    // Outside working hours: no takeover.
+    tasks
+      ..offerId = 't2'
+      ..alert = false;
+    await waitOutMessage(tester);
+    expect(find.text('Accept'), findsNothing);
+
+    tasks
+      ..offerId = 't3'
+      ..alert = true;
+    await waitOutMessage(tester);
+    expect(find.text('Accept'), findsOneWidget);
+    await stop(tester);
+  });
+
+  testWidgets('customer rates a completed task, or skips', (tester) async {
+    final tasks = FakeTasks()..mine = TaskStatus.completed;
+    await start(tester, auth: FakeAuth(sara), tasks: tasks);
+    await tester.scrollUntilVisible(find.text('Carrefour, City Mall'), 200);
+    await tap(tester, 'Carrefour, City Mall');
+    expect(find.text('How did it go?'), findsOneWidget);
+    await tap(tester, 'Skip');
+    expect(find.text('How did it go?'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tap(tester, 'Carrefour, City Mall');
+    await tester.tap(find.byTooltip('4 stars'));
+    await tester.pumpAndSettle();
+    expect(tasks.stars, 4);
+    expect(find.text('Your rating'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await stop(tester);
+  });
+
+  testWidgets('admin reads a job chat', (tester) async {
+    await start(tester, auth: FakeAuth(admin));
+    await tap(tester, 'Jobs');
+    await tap(tester, 'Find an item');
+    await tap(tester, 'Chat');
+    expect(find.text('Hi'), findsOneWidget);
+    expect(find.text('Customer'), findsOneWidget);
+    expect(find.text('This chat is closed.'), findsOneWidget);
     await stop(tester);
   });
 }

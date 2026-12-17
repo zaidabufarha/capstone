@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/place.dart';
+import '../domain/rating.dart';
 import '../domain/task_request.dart';
 import 'labels.dart';
 
@@ -73,7 +75,7 @@ class TaskCard extends StatelessWidget {
                       style: theme.titleMedium,
                     ),
                     Text(
-                      task.details[TaskField.place]!,
+                      context.l10n.placeOf(task.business, task.details),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -83,7 +85,17 @@ class TaskCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(context.l10n.price(task.price), style: theme.titleSmall),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    context.l10n.money(task.price),
+                    style: theme.titleSmall,
+                  ),
+                  if (task.distanceKm case final km?)
+                    Text(context.l10n.km(km), style: theme.bodySmall),
+                ],
+              ),
             ],
           ),
         ),
@@ -99,16 +111,20 @@ class DetailsCard extends StatelessWidget {
     required this.category,
     required this.details,
     required this.preferredTime,
+    this.business,
   });
 
   final TaskCategory category;
   final Map<TaskField, String> details;
   final DateTime? preferredTime;
+  final Business? business;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final rows = [
+      if (business != null)
+        (l10n.fieldPlace, l10n.placeOf(business, details)),
       for (final field in category.fields)
         if (details[field] case final value?) (l10n.fieldLabel(field), value),
       (l10n.preferredTime, context.formatPreferredTime(preferredTime)),
@@ -156,7 +172,7 @@ class ResultNoteCard extends StatelessWidget {
   );
 }
 
-/// A task's status changes and progress messages, with their times.
+/// A task's status changes, with their times.
 class Timeline extends StatelessWidget {
   const Timeline(this.history, {super.key});
 
@@ -170,12 +186,10 @@ class Timeline extends StatelessWidget {
           ListTile(
             dense: true,
             leading: Icon(
-              entry.update == null
-                  ? Icons.check_circle
-                  : Icons.chat_bubble_outline,
+              Icons.check_circle,
               color: statusColor(entry.status),
             ),
-            title: Text(entry.update ?? context.l10n.statusLabel(entry.status)),
+            title: Text(context.l10n.statusLabel(entry.status)),
             subtitle: Text(context.formatDateTime(entry.at)),
           ),
       ],
@@ -200,7 +214,7 @@ class PriceCard extends StatelessWidget {
           children: [
             Expanded(child: Text(label, style: theme.textTheme.titleMedium)),
             Text(
-              context.l10n.price(price),
+              context.l10n.money(price),
               style: theme.textTheme.headlineSmall,
             ),
           ],
@@ -208,6 +222,24 @@ class PriceCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Someone's score, with the role it is for.
+class RatingLine extends StatelessWidget {
+  const RatingLine(this.label, this.summary, {super.key});
+
+  final String label;
+  final RatingSummary summary;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.star_rounded, color: Color(0xFFF59E0B)),
+    title: Text(label),
+    trailing: Text(
+      context.l10n.rating(summary),
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
+  );
 }
 
 class SectionTitle extends StatelessWidget {

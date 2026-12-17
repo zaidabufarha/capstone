@@ -38,51 +38,115 @@ enum ReportStatus {
 }
 
 model User {
-  id           String       @id @default(uuid())
-  name         String
+  id            String       @id @default(uuid())
+  name          String
   /// +9627XXXXXXXX, or "deleted:<id>" once the account is deleted.
-  phone        String       @unique
+  phone         String       @unique
   /// Kept for admins when a deleted account had a task accepted, in case of disputes.
-  formerPhone  String?
-  passwordHash String
-  role         Role         @default(USER)
-  taskerStatus TaskerStatus @default(NOT_APPLIED)
-  createdAt    DateTime     @default(now())
-  deletedAt    DateTime?
+  formerPhone   String?
+  passwordHash  String
+  role          Role         @default(USER)
+  taskerStatus  TaskerStatus @default(NOT_APPLIED)
+  createdAt     DateTime     @default(now())
+  deletedAt     DateTime?
+  /// Last position the phone sent: for live tracking and 'match where I am'.
+  lastLat       Float?
+  lastLng       Float?
+  lastLocatedAt DateTime?
 
-  sessions         Session[]
-  application      TaskerApplication?
-  requests         Task[]              @relation("customer")
-  jobs             Task[]              @relation("tasker")
-  declines         TaskDecline[]
-  reportsMade      Report[]            @relation("reporter")
-  reportsReceived  Report[]            @relation("reported")
-  reportsResolved  Report[]            @relation("resolver")
-  closed           Task[]              @relation("closer")
+  sessions        Session[]
+  application     TaskerApplication?
+  requests        Task[]             @relation("customer")
+  jobs            Task[]             @relation("tasker")
+  declines        TaskDecline[]
+  reportsMade     Report[]           @relation("reporter")
+  reportsReceived Report[]           @relation("reported")
+  reportsResolved Report[]           @relation("resolver")
+  closed          Task[]             @relation("closer")
+  images          Image[]
+  messages        Message[]
+  ratingsGiven    Rating[]           @relation("rater")
+  ratingsReceived Rating[]           @relation("ratee")
 }
 
 model Session {
   /// SHA-256 of the token; the token itself is never stored.
-  tokenHash String   @id
+  tokenHash String        @id
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
-  createdAt DateTime @default(now())
+  createdAt DateTime      @default(now())
+  devices   DeviceToken[]
 
   @@index([userId])
 }
 
+/// A phone to send push notifications to; dropped when its session ends.
+model DeviceToken {
+  token       String   @id
+  sessionHash String
+  session     Session  @relation(fields: [sessionHash], references: [tokenHash], onDelete: Cascade)
+  /// 'en' or 'ar', for the notification text.
+  language    String
+  updatedAt   DateTime @updatedAt
+
+  @@index([sessionHash])
+}
+
 model TaskerApplication {
-  userId       String   @id
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  contactPhone String
-  days         String[]
-  fromTime     String
-  toTime       String
-  categories   String[]
-  areas        String
-  notes        String   @default("")
-  submittedAt  DateTime @default(now())
+  userId             String   @id
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contactPhone       String
+  days               String[]
+  fromTime           String
+  toTime             String
+  categories         String[]
+  /// Offers within radiusKm of the home pin and/or of where the tasker is now.
+  homeLat            Float?
+  homeLng            Float?
+  followMe           Boolean  @default(false)
+  /// Keep sending the location while the app is closed.
+  followInBackground Boolean  @default(false)
+  radiusKm           Int
+  notes              String   @default("")
+  /// Kept even after the account is deleted, for disputes.
+  idFrontId          String   @unique
+  idFront            Image    @relation("idFront", fields: [idFrontId], references: [id])
+  idBackId           String   @unique
+  idBack             Image    @relation("idBack", fields: [idBackId], references: [id])
+  selfieId           String   @unique
+  selfie             Image    @relation("selfie", fields: [selfieId], references: [id])
+  submittedAt        DateTime @default(now())
+}
+
+/// shortcut: images live in PostgreSQL; move them to object storage (Firebase
+/// Storage or R2) once they take a real share of the database's space.
+model Image {
+  id        String   @id @default(uuid())
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id])
+  mime      String
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  idFrontOf TaskerApplication? @relation("idFront")
+  idBackOf  TaskerApplication? @relation("idBack")
+  selfieOf  TaskerApplication? @relation("selfie")
+  message   Message?
+}
+
+/// A partner shop customers pick from instead of typing a name.
+model Business {
+  id         String   @id
+  /// Task categories it appears under.
+  categories String[]
+  name       String
+  nameAr     String
+  branch     String
+  branchAr   String
+  lat        Float
+  lng        Float
+  tasks      Task[]
 }
 
 model Task {
@@ -93,9 +157,17 @@ model Task {
   tasker        User?      @relation("tasker", fields: [taskerId], references: [id])
   category      String
   details       Json
+  /// Set for every category except custom.
+  businessId    String?
+  business      Business?  @relation(fields: [businessId], references: [id])
+  /// Set when the category has a pickup.
+  pickupLat     Float?
+  pickupLng     Float?
+  /// Pickup to shop and back, used for the price.
+  distanceKm    Float?
   /// Null means as soon as possible.
   preferredTime DateTime?
-  /// Whole Jordanian dinars, fixed when the task is created.
+  /// Fils (1 JD = 1000), fixed when the task is created.
   price         Int
   status        TaskStatus @default(OFFERED)
   resultNote    String?
@@ -107,19 +179,20 @@ model Task {
   events   TaskEvent[]
   declines TaskDecline[]
   reports  Report[]
+  messages Message[]
+  ratings  Rating[]
 
   @@index([customerId])
   @@index([taskerId])
   @@index([status])
 }
 
-/// One timeline entry: a status change, or a progress message when update is set.
+/// One status change on a task's timeline.
 model TaskEvent {
   id     Int        @id @default(autoincrement())
   taskId String
   task   Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
   status TaskStatus
-  update String?
   at     DateTime   @default(now())
 
   @@index([taskId])
@@ -152,4 +225,36 @@ model Report {
 
   @@unique([taskId, reporterId])
   @@index([status])
+}
+
+/// Chat between a task's customer and tasker; admins can read it.
+model Message {
+  id       Int      @id @default(autoincrement())
+  taskId   String
+  task     Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  senderId String
+  sender   User     @relation(fields: [senderId], references: [id])
+  text     String?
+  imageId  String?  @unique
+  image    Image?   @relation(fields: [imageId], references: [id])
+  at       DateTime @default(now())
+
+  @@index([taskId])
+}
+
+/// Stars one side of a completed task gave the other.
+model Rating {
+  taskId   String
+  task     Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  raterId  String
+  rater    User     @relation("rater", fields: [raterId], references: [id])
+  rateeId  String
+  ratee    User     @relation("ratee", fields: [rateeId], references: [id])
+  /// True when the rated person did the task, false when they asked for it.
+  ofTasker Boolean
+  stars    Int
+  at       DateTime @default(now())
+
+  @@id([taskId, raterId])
+  @@index([rateeId])
 }

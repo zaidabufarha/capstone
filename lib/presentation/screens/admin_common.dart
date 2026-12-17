@@ -1,10 +1,14 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/admin_repository.dart';
 import '../../domain/admin_task.dart';
 import '../../domain/task_request.dart';
 import '../../l10n/app_localizations.dart';
 import '../labels.dart';
+import '../map_widgets.dart';
 import '../widgets.dart';
+import 'chat_screen.dart';
 
 /// A card of labelled values with action buttons underneath.
 class AdminCard extends StatelessWidget {
@@ -12,11 +16,15 @@ class AdminCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.rows,
+    this.extra = const [],
     this.actions = const [],
   });
 
   final String title;
   final List<(String, String)> rows;
+
+  /// Shown between the rows and the actions.
+  final List<Widget> extra;
   final List<Widget> actions;
 
   @override
@@ -44,6 +52,7 @@ class AdminCard extends StatelessWidget {
                   SelectableText(value),
                 ],
               ),
+            ...extra,
             if (actions.isNotEmpty)
               Row(
                 spacing: 12,
@@ -65,9 +74,10 @@ Future<void> runCommand(BuildContext context, Future<String?> command) async {
 String adminTaskTitle(AppLocalizations l10n, AdminTask task) =>
     task.details[TaskField.title] ?? l10n.categoryName(task.category);
 
-/// Name and number, marked when the account has since been deleted.
+/// Name, number and score, marked when the account has since been deleted.
 String personText(AppLocalizations l10n, Person person) => [
   if (person.phone case final phone?) ...[person.name, phone],
+  if (person.rating case final rating?) l10n.rating(rating),
   if (person.deleted) l10n.deletedUser,
 ].join('\n');
 
@@ -102,6 +112,10 @@ class AdminTaskSection extends StatelessWidget {
                   ? l10n.noTasker
                   : personText(l10n, task.tasker!),
             ),
+            if (task.starsForTasker case final stars?)
+              (l10n.starsForTasker, l10n.stars(stars)),
+            if (task.starsForCustomer case final stars?)
+              (l10n.starsForCustomer, l10n.stars(stars)),
             if (task.closedBy case final person?)
               (
                 task.status == TaskStatus.cancelled
@@ -112,11 +126,33 @@ class AdminTaskSection extends StatelessWidget {
           ],
         ),
         PriceCard(label: l10n.serviceFee, price: task.price),
+        if (task.tasker != null)
+          OutlinedButton.icon(
+            onPressed: () {
+              final admin = context.read<AdminRepository>();
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ChatScreen(
+                    title: l10n.chat,
+                    load: () => admin.messages(task.id),
+                    image: admin.image,
+                    senders: (mine: l10n.customerLabel, other: l10n.taskerLabel),
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.chat_bubble_outline),
+            label: Text(l10n.chat),
+          ),
         DetailsCard(
           category: task.category,
           details: task.details,
           preferredTime: task.preferredTime,
+          business: task.business,
         ),
+        TaskMap(business: task.business, pickup: task.pickup),
+        if (task.tripKm case final km?)
+          Text(l10n.roundTrip(l10n.km(km)), textAlign: TextAlign.center),
         if (task.resultNote case final note?) ResultNoteCard(note),
         SectionTitle(l10n.progress),
         Timeline(task.history),

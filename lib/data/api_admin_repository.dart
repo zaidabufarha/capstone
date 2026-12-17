@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+
 import '../domain/admin_repository.dart';
 import '../domain/admin_task.dart';
+import '../domain/chat.dart';
 import '../domain/report.dart';
 import '../domain/task_request.dart';
 import '../domain/tasker_application.dart';
 import 'api_client.dart';
+import '../domain/rating.dart';
 import 'json.dart';
 
 class ApiAdminRepository implements AdminRepository {
@@ -15,6 +19,7 @@ class ApiAdminRepository implements AdminRepository {
     name: json['name'] as String,
     phone: json['phone'] as String?,
     deleted: json['deleted'] as bool,
+    rating: ratingFrom(json['rating']),
   );
 
   Person? _optionalPerson(dynamic json) => json == null ? null : _person(json);
@@ -31,6 +36,11 @@ class ApiAdminRepository implements AdminRepository {
     customer: _person(json['customer']),
     tasker: _optionalPerson(json['tasker']),
     closedBy: _optionalPerson(json['closedBy']),
+    business: optionalBusinessFrom(json['business']),
+    pickup: pointFrom(json['pickup']),
+    tripKm: doubleFrom(json['tripKm']),
+    starsForTasker: json['starsForTasker'] as int?,
+    starsForCustomer: json['starsForCustomer'] as int?,
   );
 
   Report _report(dynamic json) => Report(
@@ -52,21 +62,13 @@ class ApiAdminRepository implements AdminRepository {
         userId: json['userId'] as String,
         name: json['user']['name'] as String,
         phone: json['user']['phone'] as String,
-        application: TaskerApplication(
-          contactPhone: json['contactPhone'] as String,
-          days: {
-            for (final day in json['days'] as List)
-              enumFrom(Weekday.values, day),
-          },
-          fromTime: json['fromTime'] as String,
-          toTime: json['toTime'] as String,
-          categories: {
-            for (final c in json['categories'] as List)
-              enumFrom(TaskCategory.values, c),
-          },
-          areas: json['areas'] as String,
-          notes: json['notes'] as String,
+        application: workFrom(json),
+        photoIds: (
+          front: json['idFrontId'] as String,
+          back: json['idBackId'] as String,
+          selfie: json['selfieId'] as String,
         ),
+        rating: ratingFrom(json['rating']) ?? noRatings,
       ),
   ];
 
@@ -99,4 +101,20 @@ class ApiAdminRepository implements AdminRepository {
   @override
   Future<void> completeTask(String taskId) =>
       _api.send('POST', '/admin/tasks/$taskId/complete');
+
+  @override
+  Future<List<ChatMessage>> messages(String taskId) async => [
+    for (final m
+        in await _api.send('GET', '/admin/tasks/$taskId/messages') as List)
+      ChatMessage(
+        id: m['id'] as int,
+        mine: m['fromCustomer'] as bool,
+        text: m['text'] as String?,
+        imageId: m['imageId'] as String?,
+        at: timeFrom(m['at']),
+      ),
+  ];
+
+  @override
+  Future<Uint8List> image(String imageId) => _api.download('/images/$imageId');
 }

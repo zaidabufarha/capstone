@@ -1,3 +1,4 @@
+import 'place.dart';
 import 'tasker_application.dart';
 import 'user.dart';
 
@@ -30,5 +31,14 @@ abstract interface class AuthRepository {
 
   Future<void> deleteAccount(String password);
 
-  Future<User> applyAsTasker(TaskerApplication application);
+  /// A first application, or a new one after a rejection.
+  Future<User> applyAsTasker(TaskerApplication application, IdPhotos photos);
+
+  /// An approved tasker's changes; they apply at once.
+  Future<User> updateWork(TaskerApplication work);
+
+  Future<void> sendLocation(GeoPoint point);
+
+  /// Lets the server send push notifications to this phone, in [language].
+  Future<void> registerDevice(String address, String language);
 }

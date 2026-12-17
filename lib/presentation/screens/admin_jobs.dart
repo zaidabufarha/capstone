@@ -38,7 +38,7 @@ class _JobTile extends StatelessWidget {
         spacing: 6,
         children: [
           Text(
-            '${task.customer.name} · ${task.details[TaskField.place] ?? ''}',
+            '${task.customer.name} · ${context.l10n.placeOf(task.business, task.details)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

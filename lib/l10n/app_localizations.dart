@@ -269,7 +269,7 @@ abstract class AppLocalizations {
   /// No description provided for @fieldPickupAddress.
   ///
   /// In en, this message translates to:
-  /// **'Pickup address'**
+  /// **'Building, floor and directions'**
   String get fieldPickupAddress;
 
   /// No description provided for @fieldNotes.
@@ -336,7 +336,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'JOD {amount}'**
-  String price(int amount);
+  String price(String amount);
 
   /// No description provided for @demoPayment.
   ///
@@ -433,24 +433,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark as done'**
   String get markDone;
-
-  /// No description provided for @updateOrResult.
-  ///
-  /// In en, this message translates to:
-  /// **'Update or final result'**
-  String get updateOrResult;
-
-  /// No description provided for @sendUpdate.
-  ///
-  /// In en, this message translates to:
-  /// **'Send update'**
-  String get sendUpdate;
-
-  /// No description provided for @updateSent.
-  ///
-  /// In en, this message translates to:
-  /// **'Update sent'**
-  String get updateSent;
 
   /// No description provided for @waitingForCustomer.
   ///
@@ -757,18 +739,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tasks you are willing to do'**
   String get taskTypes;
-
-  /// No description provided for @areas.
-  ///
-  /// In en, this message translates to:
-  /// **'Areas you can cover'**
-  String get areas;
-
-  /// No description provided for @areasHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Abdoun, Sweifieh…'**
-  String get areasHint;
 
   /// No description provided for @selectAtLeastOne.
   ///
@@ -1117,6 +1087,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get errorGeneric;
+
+  /// No description provided for @addIdPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add all three ID photos'**
+  String get addIdPhotos;
+
+  /// No description provided for @asCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating as a customer'**
+  String get asCustomer;
+
+  /// No description provided for @asTasker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating as a tasker'**
+  String get asTasker;
+
+  /// No description provided for @chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chat;
+
+  /// No description provided for @chatClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat is closed.'**
+  String get chatClosed;
+
+  /// No description provided for @chooseFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a shop from the list'**
+  String get chooseFromList;
+
+  /// No description provided for @choosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get choosePhoto;
+
+  /// No description provided for @choosePickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where to pick up and return'**
+  String get choosePickup;
+
+  /// No description provided for @directionsToPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions to pickup'**
+  String get directionsToPickup;
+
+  /// No description provided for @directionsToShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions to the shop'**
+  String get directionsToShop;
+
+  /// No description provided for @errorNoArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a home area or turn on follow me'**
+  String get errorNoArea;
+
+  /// No description provided for @errorInvalidImage.
+  ///
+  /// In en, this message translates to:
+  /// **'That photo could not be used. Try another one.'**
+  String get errorInvalidImage;
+
+  /// No description provided for @errorMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps are not available right now'**
+  String get errorMaps;
+
+  /// No description provided for @followInBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Also while the app is closed'**
+  String get followInBackground;
+
+  /// No description provided for @followMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow me'**
+  String get followMe;
+
+  /// No description provided for @followMeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Get offers near wherever you are'**
+  String get followMeHint;
+
+  /// No description provided for @homeArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Home area'**
+  String get homeArea;
+
+  /// No description provided for @idBack.
+  ///
+  /// In en, this message translates to:
+  /// **'ID back'**
+  String get idBack;
+
+  /// No description provided for @idFront.
+  ///
+  /// In en, this message translates to:
+  /// **'ID front'**
+  String get idFront;
+
+  /// No description provided for @idPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'ID photos'**
+  String get idPhotos;
+
+  /// No description provided for @idPhotosHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Both sides of your Jordanian ID, and a selfie holding it. Only admins see them.'**
+  String get idPhotosHint;
+
+  /// No description provided for @idSelfie.
+  ///
+  /// In en, this message translates to:
+  /// **'Selfie with ID'**
+  String get idSelfie;
+
+  /// No description provided for @noMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet'**
+  String get noMessages;
+
+  /// No description provided for @notSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get notSet;
+
+  /// No description provided for @notesForAdmins.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes for the admins'**
+  String get notesForAdmins;
+
+  /// No description provided for @pickupLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup and return'**
+  String get pickupLocation;
+
+  /// No description provided for @pickupPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup'**
+  String get pickupPin;
+
+  /// No description provided for @pinSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin set on the map'**
+  String get pinSet;
+
+  /// No description provided for @rateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How did it go?'**
+  String get rateTitle;
+
+  /// No description provided for @ratingNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get ratingNew;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// No description provided for @searchAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for an address'**
+  String get searchAddress;
+
+  /// No description provided for @searchShops.
+  ///
+  /// In en, this message translates to:
+  /// **'Search partner shops'**
+  String get searchShops;
+
+  /// No description provided for @sendPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a photo'**
+  String get sendPhoto;
+
+  /// No description provided for @sharingLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing your location for your tasks'**
+  String get sharingLocation;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @starsForCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasker gave the customer'**
+  String get starsForCustomer;
+
+  /// No description provided for @starsForTasker.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer gave the tasker'**
+  String get starsForTasker;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get takePhoto;
+
+  /// No description provided for @typeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get typeMessage;
+
+  /// No description provided for @usePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this spot'**
+  String get usePin;
+
+  /// No description provided for @workArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you work'**
+  String get workArea;
+
+  /// No description provided for @workSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Work settings'**
+  String get workSettings;
+
+  /// No description provided for @youRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating'**
+  String get youRated;
+
+  /// No description provided for @kilometres.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String kilometres(String km);
+
+  /// No description provided for @radius.
+  ///
+  /// In en, this message translates to:
+  /// **'Within {km} km'**
+  String radius(int km);
+
+  /// No description provided for @ratingScore.
+  ///
+  /// In en, this message translates to:
+  /// **'★ {score} ({count})'**
+  String ratingScore(String score, int count);
+
+  /// No description provided for @roundTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Round trip: {distance}'**
+  String roundTrip(String distance);
+
+  /// No description provided for @stars.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 star} other{{count} stars}}'**
+  String stars(num count);
 }
 
 class _AppLocalizationsDelegate

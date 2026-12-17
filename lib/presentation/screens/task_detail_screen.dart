@@ -2,12 +2,15 @@ import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/task_repository.dart';
 import '../../domain/task_request.dart';
 import '../../l10n/app_localizations.dart';
 import '../bloc/task_bloc.dart';
 import '../form_widgets.dart';
 import '../labels.dart';
+import '../map_widgets.dart';
 import '../widgets.dart';
+import 'chat_screen.dart';
 
 class TaskDetailScreen extends StatelessWidget {
   const TaskDetailScreen({
@@ -55,11 +58,51 @@ class TaskDetailScreen extends StatelessWidget {
               label: asTasker ? l10n.youEarn : l10n.serviceFee,
               price: task.price,
             ),
+            if (task.status == TaskStatus.completed) _RatingCard(task),
+            if (task.otherRating case final rating?)
+              Card(
+                child: RatingLine(
+                  asTasker ? l10n.customerLabel : l10n.taskerLabel,
+                  rating,
+                ),
+              ),
+            if (task.hasTasker)
+              OutlinedButton.icon(
+                onPressed: () {
+                  final tasks = context.read<TaskRepository>();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ChatScreen(
+                        title: l10n.chat,
+                        load: () => tasks.messages(task.id),
+                        image: tasks.image,
+                        send: task.chatOpen
+                            ? ({text, photo}) => tasks.sendMessage(
+                                task.id,
+                                text: text,
+                                photo: photo,
+                              )
+                            : null,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: Text(l10n.chat),
+              ),
             DetailsCard(
               category: task.category,
               details: task.details,
               preferredTime: task.preferredTime,
+              business: task.business,
             ),
+            TaskMap(
+              business: task.business,
+              pickup: task.pickup,
+              tasker: task.taskerLocation?.point,
+            ),
+            if (task.tripKm case final km?)
+              Text(l10n.roundTrip(l10n.km(km)), textAlign: TextAlign.center),
             if (task.resultNote case final note?) ResultNoteCard(note),
             SectionTitle(l10n.progress),
             Timeline(task.history),
@@ -130,7 +173,7 @@ class _Actions extends StatelessWidget {
           ],
         ),
         TaskStatus.accepted => button(l10n.startTask, TaskAction.start),
-        TaskStatus.inProgress => _ProgressForm(task.id),
+        TaskStatus.inProgress => _FinishForm(task.id),
         TaskStatus.awaitingConfirmation => message(l10n.waitingForCustomer),
         TaskStatus.completed ||
         TaskStatus.cancelled => message(_endedText(l10n)),
@@ -185,20 +228,19 @@ class _Actions extends StatelessWidget {
   }
 }
 
-/// One text box, sent either as a progress update or as the final result.
-class _ProgressForm extends StatefulWidget {
-  const _ProgressForm(this.taskId);
+/// The result note, sent when the tasker marks the work done.
+class _FinishForm extends StatefulWidget {
+  const _FinishForm(this.taskId);
 
   final String taskId;
 
   @override
-  State<_ProgressForm> createState() => _ProgressFormState();
+  State<_FinishForm> createState() => _FinishFormState();
 }
 
-class _ProgressFormState extends State<_ProgressForm> {
+class _FinishFormState extends State<_FinishForm> {
   final _formKey = GlobalKey<FormState>();
   final _note = TextEditingController();
-  var _sendingUpdate = false;
 
   @override
   void dispose() {
@@ -206,65 +248,103 @@ class _ProgressFormState extends State<_ProgressForm> {
     super.dispose();
   }
 
-  void _send(TaskAction action) {
-    if (!_formKey.currentState!.validate()) return;
-    FocusScope.of(context).unfocus();
-    _sendingUpdate = action == TaskAction.sendUpdate;
-    context.read<TaskBloc>().add(
-      TaskActed(widget.taskId, action, text: _note.text.trim()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final busy = context.select<TaskBloc, bool>((bloc) => bloc.state.busy);
-    return BlocListener<TaskBloc, TaskState>(
-      listenWhen: (before, after) =>
-          _sendingUpdate && before.busy && !after.busy,
-      listener: (context, state) {
-        _sendingUpdate = false;
-        // Keep the text if it did not reach the server.
-        if (state.error != null) return;
-        _note.clear();
-        context.showMessage(l10n.updateSent);
-      },
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
-          children: [
-            TextFormField(
-              controller: _note,
-              minLines: 2,
-              maxLines: 4,
-              inputFormatters: [LengthLimitingTextInputFormatter(1000)],
-              decoration: InputDecoration(
-                labelText: l10n.updateOrResult,
-                hintText: l10n.resultNoteHint,
-              ),
-              validator: (value) =>
-                  (value?.trim().isEmpty ?? true) ? l10n.requiredField : null,
+    return Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          TextFormField(
+            controller: _note,
+            minLines: 2,
+            maxLines: 4,
+            inputFormatters: [LengthLimitingTextInputFormatter(1000)],
+            decoration: InputDecoration(
+              labelText: l10n.resultNote,
+              hintText: l10n.resultNoteHint,
             ),
+            validator: (value) =>
+                (value?.trim().isEmpty ?? true) ? l10n.requiredField : null,
+          ),
+          FilledButton(
+            onPressed: busy
+                ? null
+                : () {
+                    if (!_formKey.currentState!.validate()) return;
+                    FocusScope.of(context).unfocus();
+                    context.read<TaskBloc>().add(
+                      TaskActed(
+                        widget.taskId,
+                        TaskAction.finish,
+                        text: _note.text.trim(),
+                      ),
+                    );
+                  },
+            child: Text(l10n.markDone),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Asks for stars once a task is completed; skipping hides it for now.
+class _RatingCard extends StatefulWidget {
+  const _RatingCard(this.task);
+
+  final TaskRequest task;
+
+  @override
+  State<_RatingCard> createState() => _RatingCardState();
+}
+
+class _RatingCardState extends State<_RatingCard> {
+  var _skipped = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final given = widget.task.myRating;
+    if (_skipped && given == null) return const SizedBox.shrink();
+    final busy = context.select<TaskBloc, bool>((bloc) => bloc.state.busy);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          spacing: 4,
+          children: [
+            Text(given == null ? l10n.rateTitle : l10n.youRated),
             Row(
-              spacing: 12,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: busy ? null : () => _send(TaskAction.sendUpdate),
-                    child: Text(l10n.sendUpdate),
+                for (var stars = 1; stars <= 5; stars++)
+                  IconButton(
+                    tooltip: l10n.stars(stars),
+                    onPressed: given != null || busy
+                        ? null
+                        : () => context.read<TaskBloc>().add(
+                            TaskRated(widget.task.id, stars),
+                          ),
+                    icon: Icon(
+                      stars <= (given ?? 0)
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      size: 36,
+                      color: const Color(0xFFF59E0B),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: busy ? null : () => _send(TaskAction.finish),
-                    child: Text(l10n.markDone),
-                  ),
-                ),
               ],
             ),
+            if (given == null)
+              TextButton(
+                onPressed: () => setState(() => _skipped = true),
+                child: Text(l10n.skip),
+              ),
           ],
         ),
       ),

@@ -6,6 +6,8 @@ import '../bloc/auth_cubit.dart';
 import '../bloc/locale_cubit.dart';
 import '../form_widgets.dart';
 import '../labels.dart';
+import '../widgets.dart';
+import 'application_screen.dart';
 
 class SettingsView extends StatelessWidget {
   const SettingsView({super.key});
@@ -55,6 +57,25 @@ class SettingsView extends StatelessWidget {
             ],
           ),
         ),
+        if (user.role == Role.user) ...[
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                RatingLine(l10n.asCustomer, user.ratings.asCustomer),
+                if (user.taskerStatus == TaskerStatus.approved) ...[
+                  RatingLine(l10n.asTasker, user.ratings.asTasker),
+                  ListTile(
+                    leading: const Icon(Icons.tune),
+                    title: Text(l10n.workSettings),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => open(ApplicationScreen(user: user)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: context.read<AuthCubit>().logout,

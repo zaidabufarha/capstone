@@ -1,3 +1,6 @@
+import 'rating.dart';
+import 'tasker_application.dart';
+
 enum Role { user, admin, partner }
 
 enum TaskerStatus { notApplied, pending, approved, rejected }
@@ -9,6 +12,8 @@ class User {
     required this.phone,
     this.role = Role.user,
     this.taskerStatus = TaskerStatus.notApplied,
+    this.ratings = (asCustomer: noRatings, asTasker: noRatings),
+    this.work,
   });
 
   final String id;
@@ -16,4 +21,8 @@ class User {
   final String phone;
   final Role role;
   final TaskerStatus taskerStatus;
+  final UserRatings ratings;
+
+  /// Their tasker application or, once approved, their work settings.
+  final TaskerApplication? work;
 }

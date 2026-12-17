@@ -1,13 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import {
-  createSession,
-  endSession,
-  hashPassword,
-  publicUser,
-  requireAuth,
-  verifyPassword,
-} from '../auth.ts';
+import { account } from '../account.ts';
+import { createSession, endSession, hashPassword, requireAuth, verifyPassword } from '../auth.ts';
 import { db } from '../db.ts';
 import { ApiError } from '../errors.ts';
 import { name, parse, password, phone } from '../validation.ts';
@@ -44,7 +38,7 @@ authRoutes.post('/register', async (req, res) => {
       passwordHash: await hashPassword(body.password),
     },
   });
-  res.status(201).json({ token: await createSession(user.id), user: publicUser(user) });
+  res.status(201).json({ token: await createSession(user.id), user: await account(user) });
 });
 
 authRoutes.post('/login', async (req, res) => {
@@ -56,7 +50,7 @@ authRoutes.post('/login', async (req, res) => {
   if (!user || !(await verifyPassword(body.password, user.passwordHash))) {
     throw new ApiError(401, 'WRONG_LOGIN');
   }
-  res.json({ token: await createSession(user.id), user: publicUser(user) });
+  res.json({ token: await createSession(user.id), user: await account(user) });
 });
 
 authRoutes.post('/logout', requireAuth, async (req, res) => {

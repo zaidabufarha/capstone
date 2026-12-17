@@ -1,3 +1,6 @@
+import 'place.dart';
+import 'rating.dart';
+
 enum TaskField {
   title,
   place,
@@ -13,30 +16,27 @@ enum TaskField {
   bool get isRequired => this != notes;
 }
 
+/// The server sets prices (backend/src/validation.ts) and quotes them first.
 enum TaskCategory {
-  // The server sets the real price (backend/src/validation.ts); keep in step.
-  exchange(5, [
-    TaskField.place,
+  exchange(hasPickup: true, [
     TaskField.item,
     TaskField.replacement,
     TaskField.ifUnavailable,
     TaskField.pickupAddress,
     TaskField.notes,
   ]),
-  repair(6, [
-    TaskField.place,
+  repair(hasPickup: true, [
     TaskField.item,
     TaskField.problem,
     TaskField.pickupAddress,
     TaskField.notes,
   ]),
-  findItem(4, [
-    TaskField.place,
+  findItem(hasPickup: false, [
     TaskField.item,
     TaskField.ifUnavailable,
     TaskField.notes,
   ]),
-  custom(7, [
+  custom(hasPickup: false, [
     TaskField.title,
     TaskField.place,
     TaskField.instructions,
@@ -44,10 +44,15 @@ enum TaskCategory {
     TaskField.notes,
   ]);
 
-  const TaskCategory(this.basePrice, this.fields);
+  const TaskCategory(this.fields, {required this.hasPickup});
 
-  final int basePrice;
   final List<TaskField> fields;
+
+  /// A pin on the map that the tasker starts from and returns to.
+  final bool hasPickup;
+
+  /// Every category but custom picks a partner shop from a list.
+  bool get hasBusiness => this != custom;
 }
 
 enum TaskStatus {
@@ -63,19 +68,30 @@ enum TaskStatus {
 enum Closer { customer, admin }
 
 /// Things a person can do to an existing task. The server enforces who may.
-enum TaskAction {
-  accept,
-  decline,
-  start,
-  sendUpdate,
-  finish,
-  confirm,
-  cancel,
-  report,
+enum TaskAction { accept, decline, start, finish, confirm, cancel, report }
+
+typedef StatusEntry = ({TaskStatus status, DateTime at});
+
+/// What the customer fills in before the price is quoted.
+class TaskDraft {
+  const TaskDraft({
+    required this.category,
+    required this.details,
+    this.preferredTime,
+    this.business,
+    this.pickup,
+  });
+
+  final TaskCategory category;
+  final Map<TaskField, String> details;
+
+  /// Null means as soon as possible.
+  final DateTime? preferredTime;
+  final Business? business;
+  final GeoPoint? pickup;
 }
 
-/// A status change, or a tasker's progress message when [update] is set.
-typedef StatusEntry = ({TaskStatus status, DateTime at, String? update});
+typedef Quote = ({int price, double? tripKm});
 
 class TaskRequest {
   const TaskRequest({
@@ -90,6 +106,14 @@ class TaskRequest {
     this.hasTasker = false,
     this.reported = false,
     this.closedBy,
+    this.business,
+    this.pickup,
+    this.tripKm,
+    this.distanceKm,
+    this.alert = false,
+    this.myRating,
+    this.otherRating,
+    this.taskerLocation,
   });
 
   final String id;
@@ -98,6 +122,8 @@ class TaskRequest {
 
   /// Null means as soon as possible.
   final DateTime? preferredTime;
+
+  /// In fils: 1 JD is 1000.
   final int price;
   final TaskStatus status;
   final List<StatusEntry> history;
@@ -111,6 +137,32 @@ class TaskRequest {
 
   /// Set when cancelled, or when an admin marked it completed.
   final Closer? closedBy;
+  final Business? business;
+  final GeoPoint? pickup;
+
+  /// Pickup to shop and back, which the price is based on.
+  final double? tripKm;
+
+  /// On offers: how far the task is from the tasker's home or position.
+  final double? distanceKm;
+
+  /// On offers: within the tasker's working hours, so worth interrupting for.
+  final bool alert;
+
+  /// Stars the signed-in user gave the other side, once completed.
+  final int? myRating;
+
+  /// The other side's score in the role they play here.
+  final RatingSummary? otherRating;
+
+  /// Shown to the customer while the tasker is on the job.
+  final ({GeoPoint point, DateTime at})? taskerLocation;
+
+  /// Chat is open from acceptance until the task ends.
+  bool get chatOpen =>
+      status == TaskStatus.accepted ||
+      status == TaskStatus.inProgress ||
+      status == TaskStatus.awaitingConfirmation;
 }
 
 /// Everything the signed-in user can see.
@@ -124,7 +176,7 @@ class TaskBoard {
   /// Tasks the user asked for.
   final List<TaskRequest> requests;
 
-  /// Open tasks the user may accept.
+  /// Open tasks the user may accept, nearest first.
   final List<TaskRequest> offers;
 
   /// Tasks the user accepted.

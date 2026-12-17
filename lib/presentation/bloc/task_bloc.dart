@@ -18,11 +18,16 @@ sealed class TaskCommand extends TaskEvent {
 }
 
 final class TaskCreated extends TaskCommand {
-  const TaskCreated(this.category, this.details, this.preferredTime);
+  const TaskCreated(this.draft);
 
-  final TaskCategory category;
-  final Map<TaskField, String> details;
-  final DateTime? preferredTime;
+  final TaskDraft draft;
+}
+
+final class TaskRated extends TaskCommand {
+  const TaskRated(this.id, this.stars);
+
+  final String id;
+  final int stars;
 }
 
 final class TaskActed extends TaskCommand {
@@ -108,8 +113,10 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
     String? error;
     try {
       switch (command) {
-        case TaskCreated(:final category, :final details, :final preferredTime):
-          await _repository.create(category, details, preferredTime);
+        case TaskCreated(:final draft):
+          await _repository.create(draft);
+        case TaskRated(:final id, :final stars):
+          await _repository.rate(id, stars);
         case TaskActed(:final id, :final action, :final text):
           await _repository.act(id, action, text: text);
       }

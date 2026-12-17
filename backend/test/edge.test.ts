@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { db } from '../src/db.ts';
-import { application, base, call, login, register, task } from './helpers.ts';
+import { application, applyAsTasker, base, call, cityMall, login, register, task } from './helpers.ts';
 
 type Account = { id: string; token: string; phone: string };
 type Result = Awaited<ReturnType<typeof call>>;
@@ -18,7 +18,7 @@ async function user(name = 'User'): Promise<Account> {
 
 const admin = async () => (await login('0790000000', 'admin-password')).body.token as string;
 
-const apply = (u: Account) => call('PUT', '/me/application', u.token, application);
+const apply = (u: Account) => applyAsTasker(u.token);
 
 const decide = async (u: Account, action: 'approve' | 'reject') =>
   call('POST', `/admin/applications/${u.id}/${action}`, await admin());
@@ -36,8 +36,9 @@ const act = (u: Account, id: string, action: string, text?: string) =>
 const post = (customer: Account) =>
   call('POST', '/tasks', customer.token, {
     category: 'repair',
+    businessId: 'orange-city-mall',
+    pickup: cityMall,
     details: {
-      place: 'Shop',
       item: 'Phone',
       problem: 'Screen',
       pickupAddress: 'Secret street 1',
@@ -76,8 +77,11 @@ const resolve = async (reportId: string) =>
   call('POST', `/admin/reports/${reportId}/resolve`, await admin());
 
 /** A closed account that shared a task: marked deleted, but still reachable by an admin. */
+/** The contact fields, without the rating shown beside them. */
+const contact = ({ name, phone, deleted }: Person) => ({ name, phone, deleted });
+
 function assertKept(person: Person, name: string, u: Account) {
-  assert.deepEqual(person, { name, phone: `+962${u.phone.slice(1)}`, deleted: true });
+  assert.deepEqual(contact(person), { name, phone: `+962${u.phone.slice(1)}`, deleted: true });
 }
 
 const erased = { name: 'Deleted user', phone: null, deleted: true };
@@ -257,7 +261,7 @@ describe('reports involving deleted accounts', () => {
       where: { id: worker.id },
       data: { name: 'Deleted user', formerPhone: null },
     });
-    assert.deepEqual((await reportsOn(id))[0].reported, erased);
+    assert.deepEqual(contact((await reportsOn(id))[0].reported), erased);
   });
 
   test('can still be filed about someone who has since deleted their account', async () => {
@@ -339,19 +343,19 @@ describe('task rules', () => {
         assert.equal((await act(u, id, action, 'x')).status, 409, action);
       }
     };
-    await refused(worker, ['start', 'updates', 'finish', 'confirm']);
+    await refused(worker, ['start', 'finish', 'confirm']);
     await act(worker, id, 'accept');
-    await refused(worker, ['accept', 'updates', 'finish', 'confirm']);
+    await refused(worker, ['accept', 'finish', 'confirm']);
     await refused(other, ['accept', 'start']);
     await refused(customer, ['start', 'confirm']);
     await act(worker, id, 'start');
-    await refused(other, ['updates', 'finish']);
-    await refused(customer, ['updates', 'finish', 'confirm']);
+    await refused(other, ['finish']);
+    await refused(customer, ['finish', 'confirm']);
     await act(worker, id, 'finish', 'Done');
-    await refused(worker, ['updates', 'finish', 'confirm']);
+    await refused(worker, ['finish', 'confirm']);
     await act(customer, id, 'confirm');
     await refused(customer, ['confirm']);
-    await refused(worker, ['accept', 'start', 'updates', 'finish']);
+    await refused(worker, ['accept', 'start', 'finish']);
   });
 
   test('give a task to exactly one of many taskers accepting at once', async () => {
@@ -441,7 +445,7 @@ describe('cancelling a task', () => {
       const id = await taskAt(stage, customer, worker);
       assert.equal((await adminDoes(id, 'cancel')).status, 204);
       assert.equal((await board(customer)).requests[0].closedBy, 'ADMIN');
-      for (const action of ['accept', 'start', 'updates', 'finish', 'confirm', 'cancel']) {
+      for (const action of ['accept', 'start', 'finish', 'confirm', 'cancel']) {
         const actor = action === 'confirm' || action === 'cancel' ? customer : worker;
         assert.equal((await act(actor, id, action, 'x')).status, 409, action);
       }
@@ -545,7 +549,7 @@ describe('actions made while the same account is being deleted', () => {
     return results;
   }
 
-  /** No deleted account may be left holding unfinished work or an application. */
+  /** No deleted account may be left holding unfinished work or a pending application. */
   async function assertNothingLeft(u: Account) {
     const stored = await db.user.findUniqueOrThrow({
       where: { id: u.id },
@@ -559,7 +563,7 @@ describe('actions made while the same account is being deleted', () => {
       },
     });
     assert.equal(unfinished, 0, 'deleted account still has unfinished tasks');
-    assert.equal(stored.application, null, 'deleted account still has an application');
+    // The application itself stays, with its ID photos, for disputes.
     assert.equal(stored.taskerStatus, 'NOT_APPLIED');
   }
 
@@ -601,7 +605,10 @@ describe('bad input and sessions', () => {
     const id = await taskAt('IN_PROGRESS', customer, worker);
     const bad = 'a\u0000b';
     rejected(await call('PATCH', '/me', customer.token, { name: bad }), 'name');
-    rejected(await act(worker, id, 'updates', bad), 'update');
+    rejected(
+      await call('POST', `/tasks/${id}/messages`, worker.token, { text: bad }),
+      'chat message',
+    );
     rejected(await act(customer, id, 'reports', bad), 'report');
     rejected(await act(worker, '%00', 'accept'), 'task address');
     rejected(
@@ -612,7 +619,7 @@ describe('bad input and sessions', () => {
       'task',
     );
     rejected(
-      await call('PUT', '/me/application', customer.token, { ...application, areas: bad }),
+      await call('PUT', '/me/application', customer.token, { ...application, notes: bad }),
       'application',
     );
   });

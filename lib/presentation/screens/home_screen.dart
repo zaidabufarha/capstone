@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/auth_repository.dart';
+import '../../domain/device.dart';
+import '../../domain/failure.dart';
 import '../../domain/task_request.dart';
 import '../../domain/user.dart';
 import '../bloc/auth_cubit.dart';
+import '../bloc/locale_cubit.dart';
 import '../bloc/task_bloc.dart';
 import '../form_widgets.dart';
 import '../labels.dart';
@@ -24,6 +30,83 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   var _tab = 0;
 
+  /// Offers already on screen once; null until the first board arrives, so
+  /// offers waiting at sign-in don't take over the screen.
+  Set<String>? _seenOffers;
+  final _subscriptions = <StreamSubscription<Object?>>[];
+  String? _pushAddress;
+
+  @override
+  void initState() {
+    super.initState();
+    final push = context.read<PushNotifications?>();
+    if (push == null) return;
+    push.start((address) {
+      if (!mounted) return;
+      _pushAddress = address;
+      _registerDevice();
+    });
+    _subscriptions
+      ..add(push.received.listen((_) => _poll()))
+      ..add(push.opened.listen(_openFromNotification));
+  }
+
+  @override
+  void dispose() {
+    for (final subscription in _subscriptions) {
+      subscription.cancel();
+    }
+    super.dispose();
+  }
+
+  Future<void> _registerDevice() async {
+    final address = _pushAddress;
+    if (address == null) return;
+    try {
+      await context.read<AuthRepository>().registerDevice(
+        address,
+        context.read<LocaleCubit>().state.languageCode,
+      );
+    } on Failure {
+      // Tried again on the next language change or app start.
+    }
+  }
+
+  Future<void> _openFromNotification(String taskId) async {
+    final bloc = context.read<TaskBloc>()..add(const TasksRefreshed());
+    final state = await bloc.stream
+        .firstWhere((s) => s.loaded)
+        .timeout(const Duration(seconds: 10), onTimeout: () => bloc.state);
+    if (!mounted) return;
+    final board = state.board;
+    final mine = board.requests.any((t) => t.id == taskId);
+    if (!mine && ![...board.jobs, ...board.offers].any((t) => t.id == taskId)) {
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TaskDetailScreen(taskId: taskId, asTasker: !mine),
+      ),
+    );
+  }
+
+  /// A new offer within working hours takes over the screen.
+  void _checkNewOffers(TaskBoard board) {
+    final ids = {for (final t in board.offers) t.id};
+    final seen = _seenOffers;
+    _seenOffers = {...?seen, ...ids};
+    if (seen == null) return;
+    final fresh = board.offers.where((t) => t.alert && !seen.contains(t.id));
+    if (fresh.firstOrNull case final offer?) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) => TaskDetailScreen(taskId: offer.id, asTasker: true),
+        ),
+      );
+    }
+  }
+
   void _poll() {
     context.read<TaskBloc>().add(const TasksRefreshed());
     final auth = context.read<AuthCubit>();
@@ -42,58 +125,157 @@ class _HomeScreenState extends State<HomeScreen> {
     final state = context.watch<TaskBloc>().state;
     final offers = state.board.offers.length;
 
-    return BlocListener<TaskBloc, TaskState>(
-      listenWhen: (before, after) => before.busy && !after.busy,
-      listener: (context, state) {
-        if (state.error case final error?) context.showError(error);
-      },
-      child: Poller(
-        onTick: _poll,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(
-              _tab == 2 ? l10n.tabSettings : l10n.appName,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<TaskBloc, TaskState>(
+          listenWhen: (before, after) => before.busy && !after.busy,
+          listener: (context, state) {
+            if (state.error case final error?) context.showError(error);
+          },
+        ),
+        BlocListener<TaskBloc, TaskState>(
+          listenWhen: (before, after) =>
+              after.loaded && before.board != after.board,
+          listener: (context, state) => _checkNewOffers(state.board),
+        ),
+        BlocListener<LocaleCubit, Locale>(
+          listener: (context, _) => _registerDevice(),
+        ),
+      ],
+      child: LocationReporter(
+        mode: _trackingMode(auth.user, state.board),
+        child: Poller(
+          onTick: _poll,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(
+                _tab == 2 ? l10n.tabSettings : l10n.appName,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
-          ),
-          body: Column(
-            children: [
-              if (state.offline) const OfflineBar(),
-              Expanded(
-                child: switch (_tab) {
-                  0 => _CustomerView(state),
-                  1 => _TaskerView(state, auth.user),
-                  _ => const SettingsView(),
-                },
-              ),
-            ],
-          ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: (tab) => setState(() => _tab = tab),
-            destinations: [
-              NavigationDestination(
-                icon: const Icon(Icons.add_task),
-                label: l10n.tabRequest,
-              ),
-              NavigationDestination(
-                icon: Badge.count(
-                  count: offers,
-                  isLabelVisible: offers > 0,
-                  child: const Icon(Icons.work_outline),
+            body: Column(
+              children: [
+                if (state.offline) const OfflineBar(),
+                Expanded(
+                  child: switch (_tab) {
+                    0 => _CustomerView(state),
+                    1 => _TaskerView(state, auth.user),
+                    _ => const SettingsView(),
+                  },
                 ),
-                label: l10n.tabWork,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.settings_outlined),
-                label: l10n.tabSettings,
-              ),
-            ],
+              ],
+            ),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (tab) => setState(() => _tab = tab),
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.add_task),
+                  label: l10n.tabRequest,
+                ),
+                NavigationDestination(
+                  icon: Badge.count(
+                    count: offers,
+                    isLabelVisible: offers > 0,
+                    child: const Icon(Icons.work_outline),
+                  ),
+                  label: l10n.tabWork,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.settings_outlined),
+                  label: l10n.tabSettings,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Live location goes to the server during a job, so the customer can follow,
+/// and for taskers who want offers near wherever they are.
+Tracking _trackingMode(User user, TaskBoard board) {
+  final onJob = board.jobs.any(
+    (t) => t.status == TaskStatus.accepted || t.status == TaskStatus.inProgress,
+  );
+  if (onJob) return Tracking.always;
+  final work = user.work;
+  if (user.taskerStatus != TaskerStatus.approved || work == null) {
+    return Tracking.off;
+  }
+  if (!work.followMe) return Tracking.off;
+  return work.followInBackground ? Tracking.always : Tracking.whileOpen;
+}
+
+enum Tracking { off, whileOpen, always }
+
+class LocationReporter extends StatefulWidget {
+  const LocationReporter({super.key, required this.mode, required this.child});
+
+  final Tracking mode;
+  final Widget child;
+
+  @override
+  State<LocationReporter> createState() => _LocationReporterState();
+}
+
+class _LocationReporterState extends State<LocationReporter> {
+  StreamSubscription<void>? _positions;
+
+  /// Bumped on each restart, so a slow permission answer can't start a
+  /// second stream.
+  var _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _restart();
+  }
+
+  @override
+  void didUpdateWidget(LocationReporter old) {
+    super.didUpdateWidget(old);
+    if (old.mode != widget.mode) _restart();
+  }
+
+  Future<void> _restart() async {
+    final generation = ++_generation;
+    await _positions?.cancel();
+    _positions = null;
+    if (!mounted) return;
+    final locator = context.read<Locator?>();
+    final mode = widget.mode;
+    if (locator == null || mode == Tracking.off) return;
+    if (!await locator.allow() || !mounted || generation != _generation) {
+      return;
+    }
+    final auth = context.read<AuthRepository>();
+    _positions = locator
+        .watch(
+          backgroundNotice: mode == Tracking.always
+              ? context.l10n.sharingLocation
+              : null,
+        )
+        .asyncMap((point) async {
+          try {
+            await auth.sendLocation(point);
+          } on Failure {
+            // The next position will try again.
+          }
+        })
+        .listen(null, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    _positions?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 void _openTask(
@@ -220,7 +402,7 @@ class _TaskerView extends StatelessWidget {
             FilledButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => ApplicationScreen(phone: user.phone),
+                  builder: (_) => ApplicationScreen(user: user),
                 ),
               ),
               child: Text(

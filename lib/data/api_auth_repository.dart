@@ -1,5 +1,7 @@
 import '../domain/auth_repository.dart';
 import '../domain/failure.dart';
+import '../domain/place.dart';
+import '../domain/rating.dart';
 import '../domain/tasker_application.dart';
 import '../domain/user.dart';
 import 'api_client.dart';
@@ -19,6 +21,11 @@ class ApiAuthRepository implements AuthRepository {
     phone: json['phone'] as String,
     role: enumFrom(Role.values, json['role']),
     taskerStatus: enumFrom(TaskerStatus.values, json['taskerStatus']),
+    ratings: (
+      asCustomer: ratingFrom(json['ratings']?['asCustomer']) ?? noRatings,
+      asTasker: ratingFrom(json['ratings']?['asTasker']) ?? noRatings,
+    ),
+    work: json['work'] == null ? null : workFrom(json['work']),
   );
 
   Future<User> _signIn(String path, Map<String, String> body) async {
@@ -90,15 +97,36 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<User> applyAsTasker(TaskerApplication application) async => _user(
-    await _api.send('PUT', '/me/application', {
-      'contactPhone': application.contactPhone,
-      'days': [for (final day in application.days) day.name],
-      'fromTime': application.fromTime,
-      'toTime': application.toTime,
-      'categories': [for (final c in application.categories) c.name],
-      'areas': application.areas,
-      'notes': application.notes,
-    }),
+  Future<User> applyAsTasker(
+    TaskerApplication application,
+    IdPhotos photos,
+  ) async {
+    final [front, back, selfie] = await Future.wait([
+      for (final photo in [photos.front, photos.back, photos.selfie])
+        _api.upload(photo),
+    ]);
+    return _user(
+      await _api.send('PUT', '/me/application', {
+        ...workJson(application),
+        'idFrontId': front,
+        'idBackId': back,
+        'selfieId': selfie,
+      }),
+    );
+  }
+
+  @override
+  Future<User> updateWork(TaskerApplication work) async =>
+      _user(await _api.send('PATCH', '/me/application', workJson(work)));
+
+  @override
+  Future<void> sendLocation(GeoPoint point) =>
+      _api.send('PUT', '/me/location', pointJson(point));
+
+  @override
+  Future<void> registerDevice(String address, String language) => _api.send(
+    'PUT',
+    '/me/device',
+    {'token': address, 'language': language},
   );
 }
